@@ -1,8 +1,9 @@
-const CACHE_NAME = "lse-cache-v1";
+const CACHE_NAME = "lse-cache-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./file_00000000e4b091f58c234bbfaddd7987.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -28,18 +29,24 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
       return fetch(event.request)
         .then((response) => {
-          const copy = response.clone();
-          if (response.ok && response.type === "basic") {
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          if (!response || !response.ok || response.type !== "basic") {
+            return response;
           }
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
           return response;
         })
         .catch(() => caches.match("./index.html"));
     })
   );
 });
+
+

@@ -1,0 +1,2882 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LiteSpace Engine — Universo Continuo PBR WebGL1-Safe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+    <style><meta name="theme-color" content="#05070d">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.json">
+
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            min-height: 100%;
+            overflow: hidden;
+            background-color: #0b0f17;
+            color: #dce3ec;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        #space-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100dvh;
+            display: block;
+            z-index: 1;
+        }
+
+        #star-labels-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 5;
+        }
+
+        .star-label-chip {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            color: #e2e8f0;
+            background: rgba(15, 23, 38, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            backdrop-filter: blur(6px);
+            white-space: nowrap;
+            cursor: pointer;
+            transition: opacity 0.16s ease, transform 0.16s ease;
+        }
+
+        .star-label-chip.anomaly {
+            border-color: rgba(110, 200, 178, 0.42);
+            color: #cdebe2;
+        }
+
+        .star-label-chip.active-system {
+            border-color: rgba(251, 191, 36, 0.55);
+            color: #fde68a;
+        }
+
+        .hud-panel {
+            background: rgba(14, 21, 34, 0.84);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+        }
+
+        .hud-hidden {
+            display: none !important;
+        }
+
+        #top-actions-scroll,
+        #bottom-dock,
+        #free-distant-systems-tray {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        #top-actions-scroll::-webkit-scrollbar,
+        #bottom-dock::-webkit-scrollbar,
+        #free-distant-systems-tray::-webkit-scrollbar {
+            display: none;
+        }
+
+        #hud-info {
+            z-index: 26;
+        }
+
+        @media (orientation: portrait) {
+            #hud-top {
+                top: calc(var(--safe-top) + 8px);
+                left: calc(var(--safe-left) + 8px);
+                right: calc(var(--safe-right) + 8px);
+                flex-wrap: nowrap;
+                gap: 6px;
+            }
+            #star-badge {
+                padding: 5px 9px;
+                flex-shrink: 0;
+            }
+            #top-actions-scroll {
+                display: flex;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                gap: 5px;
+                min-width: 0;
+            }
+            #hud-info {
+                top: calc(var(--safe-top) + 128px);
+                left: calc(var(--safe-left) + 8px);
+                right: calc(var(--safe-right) + 8px);
+                width: auto;
+                max-width: none;
+                max-height: 36dvh;
+                overflow-y: auto;
+                padding: 10px 12px;
+            }
+            #hud-info.is-collapsed {
+                top: calc(var(--safe-top) + 56px);
+                left: auto;
+                right: calc(var(--safe-right) + 8px);
+                width: auto;
+                padding: 6px 10px;
+            }
+            #hud-bottom {
+                bottom: calc(var(--safe-bottom) + 8px);
+                left: calc(var(--safe-left) + 8px);
+                right: calc(var(--safe-right) + 8px);
+            }
+        }
+
+        @media (orientation: landscape) and (max-height: 540px) {
+            #hud-top {
+                top: calc(var(--safe-top) + 8px);
+                left: calc(var(--safe-left) + 10px);
+                right: calc(var(--safe-right) + 10px);
+                gap: 8px;
+            }
+            #star-badge {
+                padding: 5px 10px;
+            }
+            #hud-top .top-action-btn {
+                padding: 5px 9px;
+                font-size: 10px;
+            }
+            #hud-info {
+                top: calc(var(--safe-top) + 56px);
+                right: calc(var(--safe-right) + 10px);
+                width: 248px;
+                max-height: calc(100dvh - 148px);
+                overflow-y: auto;
+                padding: 10px;
+            }
+            #hud-bottom {
+                bottom: calc(var(--safe-bottom) + 6px);
+                left: calc(var(--safe-left) + 10px);
+                right: calc(var(--safe-right) + 10px);
+            }
+            #bottom-dock {
+                padding: 4px 6px;
+                gap: 4px;
+            }
+            .body-chip {
+                padding: 4px 8px;
+                font-size: 10px;
+            }
+            #surface-hud {
+                padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + 10px) calc(var(--safe-left) + 14px);
+            }
+            #surface-radar-wrap {
+                position: fixed;
+                top: calc(var(--safe-top) + 8px);
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 4px;
+                z-index: 35;
+            }
+            #surface-radar {
+                width: 64px;
+                height: 64px;
+            }
+            #roblox-stick-base {
+                width: 96px;
+                height: 96px;
+            }
+            #roblox-stick-knob {
+                width: 42px;
+                height: 42px;
+                margin-left: -21px;
+                margin-top: -21px;
+            }
+            #roblox-jump-btn {
+                width: 64px;
+                height: 64px;
+                font-size: 10px;
+            }
+        }
+
+        #roblox-stick-base {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            border-radius: 999px;
+            background: rgba(20, 29, 46, 0.58);
+            border: 2px solid rgba(226, 232, 240, 0.28);
+            box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.35);
+            touch-action: none;
+        }
+
+        #roblox-stick-knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 46px;
+            height: 46px;
+            margin-left: -23px;
+            margin-top: -23px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 35% 30%, rgba(215, 224, 234, 0.90), rgba(130, 144, 162, 0.72));
+            border: 2px solid rgba(226, 232, 240, 0.72);
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+            pointer-events: none;
+            transition: transform 0.04s linear;
+        }
+
+        #roblox-jump-btn {
+            width: 72px;
+            height: 72px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 35% 30%, rgba(118, 164, 194, 0.80), rgba(52, 72, 94, 0.84));
+            border: 2px solid rgba(203, 213, 225, 0.58);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            color: #e6edf4;
+            font-weight: 700;
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+            transition: transform 0.08s ease;
+        }
+
+        #roblox-jump-btn:active,
+        #roblox-jump-btn.is-pressed {
+            transform: scale(0.92);
+        }
+
+        .rcs-btn {
+            touch-action: none;
+            transition: transform 0.08s ease, background-color 0.12s ease;
+        }
+        .rcs-btn:active,
+        .rcs-btn.is-pressed {
+            transform: scale(0.94);
+            background-color: rgba(56, 189, 248, 0.35);
+        }
+
+        #free-warp-tunnel {
+            position: fixed;
+            inset: 0;
+            z-index: 12;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.22s ease;
+            background:
+                radial-gradient(circle at center, transparent 22%, rgba(56, 189, 248, 0.11) 64%, rgba(14, 21, 34, 0.66) 100%),
+                repeating-radial-gradient(circle at center, rgba(147, 197, 253, 0.08) 0 2px, transparent 2px 34px);
+        }
+    </style>
+</head>
+<body>
+    <canvas id="space-canvas"></canvas>
+    <div id="star-labels-layer"></div>
+    <div id="free-warp-tunnel"></div>
+
+    <!-- Top HUD with explicit horizontal separation between exit X and star badge -->
+    <header id="hud-top" class="fixed top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none" style="top: calc(var(--safe-top) + 12px); left: calc(var(--safe-left) + 12px); right: calc(var(--safe-right) + 12px);">
+        <div class="flex items-center gap-3 shrink-0 pointer-events-auto">
+            <button id="btn-exit-app" type="button" class="hud-panel rounded-xl w-8 h-8 flex items-center justify-center text-xs font-bold text-slate-200 hover:bg-slate-800/80 active:scale-95 transition shrink-0" aria-label="Salir o reiniciar vista">✕</button>
+            <div id="star-badge" class="hud-panel rounded-2xl px-3 py-1.5 flex items-center gap-2 shrink-0">
+                <span id="star-dot" class="w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0"></span>
+                <div class="leading-tight">
+                    <div id="star-name" class="text-xs sm:text-sm font-bold text-slate-100">Sol</div>
+                    <div id="star-meta" class="text-[10px] text-slate-400 font-mono">G2V • 0.0 al</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="top-actions-scroll" class="flex items-center gap-1.5 pointer-events-auto justify-end">
+            <button id="btn-pause" type="button" class="top-action-btn shrink-0 hud-panel rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800/80 active:scale-95 transition">Pausa</button>
+            <button id="btn-free" type="button" class="top-action-btn shrink-0 hud-panel rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-sky-200 border-sky-400/35 hover:bg-sky-950/60 active:scale-95 transition">FREE</button>
+            <button id="btn-sectors" type="button" class="top-action-btn shrink-0 hud-panel rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-indigo-200 border-indigo-400/35 hover:bg-indigo-950/60 active:scale-95 transition">Sistemas</button>
+            <button id="btn-open-lore-top" type="button" class="top-action-btn shrink-0 hud-panel rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 border-amber-400/35 hover:bg-amber-950/60 active:scale-95 transition">Lore</button>
+            <button id="btn-fullscreen" type="button" class="top-action-btn shrink-0 hud-panel rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 border-slate-400/35 hover:bg-slate-800/80 active:scale-95 transition">Full</button>
+            <button id="btn-photo" type="button" class="top-action-btn shrink-0 hud-panel rounded-xl px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 border-emerald-400/35 hover:bg-emerald-950/60 active:scale-95 transition">Foto</button>
+        </div>
+    </header>
+
+    <aside id="hud-stars" class="hud-hidden fixed top-16 left-3 z-30 w-64 max-h-[70dvh] overflow-y-auto hud-panel rounded-2xl p-2.5">
+        <div class="flex items-center justify-between gap-3 px-1 pb-2 border-b border-slate-700/60">
+            <span class="text-xs font-semibold text-slate-200">13 Sistemas (Mapa Continuo)</span>
+            <button id="btn-close-stars" type="button" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-slate-200 flex items-center justify-center shrink-0" aria-label="Cerrar sistemas">✕</button>
+        </div>
+        <div id="star-list" class="mt-2 flex flex-col gap-1"></div>
+    </aside>
+
+    <aside id="hud-info" class="fixed top-16 right-3 z-20 w-72 max-w-[92vw] hud-panel rounded-2xl p-3 transition-all">
+        <div class="flex items-center justify-between gap-2">
+            <div id="info-header-meta" class="min-w-0">
+                <span id="info-badge" class="inline-block text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-200 border border-sky-400/25">PLANETA PBR</span>
+                <h2 id="info-name" class="text-sm sm:text-base font-bold text-slate-100 mt-0.5 truncate">Tierra</h2>
+                <p id="info-sub" class="text-[11px] text-slate-400 truncate">Sistema Sol • 1.00 g</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+                <button id="btn-open-lore-panel" type="button" class="px-2 py-1 rounded-xl text-[10px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30 transition">Lore</button>
+                <button id="btn-enter-surface" type="button" class="px-2 py-1 rounded-xl text-[10px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 transition">Bajar</button>
+                <button id="btn-toggle-info" type="button" class="px-2 py-1 rounded-xl text-[10px] font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition" aria-label="Minimizar ficha">-</button>
+                <button id="btn-close-info" type="button" class="w-6 h-6 rounded-xl text-[11px] font-bold bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 flex items-center justify-center transition" aria-label="Cerrar ficha de información">✕</button>
+            </div>
+        </div>
+
+        <div id="info-body" class="mt-2.5">
+            <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                <div class="bg-slate-900/65 rounded-xl p-2 border border-slate-800/80">
+                    <div class="text-[9px] text-slate-400 uppercase">Distancia</div>
+                    <div id="info-dist" class="font-mono text-slate-100 font-semibold mt-0.5">149.6M km</div>
+                </div>
+                <div class="bg-slate-900/65 rounded-xl p-2 border border-slate-800/80">
+                    <div class="text-[9px] text-slate-400 uppercase">Temperatura</div>
+                    <div id="info-temp" class="font-mono text-slate-100 font-semibold mt-0.5">15 °C</div>
+                </div>
+                <div class="bg-slate-900/65 rounded-xl p-2 border border-slate-800/80">
+                    <div class="text-[9px] text-slate-400 uppercase">Radio</div>
+                    <div id="info-radius" class="font-mono text-slate-100 font-semibold mt-0.5">6,371 km</div>
+                </div>
+                <div class="bg-slate-900/65 rounded-xl p-2 border border-slate-800/80">
+                    <div class="text-[9px] text-slate-400 uppercase">Gravedad</div>
+                    <div id="info-gravity" class="font-mono text-slate-100 font-semibold mt-0.5">1.00 g</div>
+                </div>
+            </div>
+            <p id="info-lore-preview" class="text-[11px] text-slate-300 mt-2 line-clamp-2 leading-relaxed"></p>
+        </div>
+    </aside>
+
+    <section id="lore-drawer" class="hud-hidden fixed inset-y-3 right-3 z-40 w-[min(420px,92vw)] hud-panel rounded-2xl p-4 flex flex-col border-amber-400/30">
+        <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-700/70">
+            <div class="min-w-0">
+                <span id="lore-category" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30">ARCHIVO</span>
+                <h3 id="lore-title" class="text-lg font-bold text-slate-100 mt-1 truncate">Tierra</h3>
+                <p id="lore-subtitle" class="text-xs text-slate-400 truncate">Registro de bitácora</p>
+            </div>
+            <button id="btn-close-lore" type="button" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-100 flex items-center justify-center shrink-0" aria-label="Cerrar lore">✕</button>
+        </div>
+        <div class="flex-1 overflow-y-auto py-3 space-y-3 text-xs leading-relaxed">
+            <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800">
+                <div class="text-[10px] font-mono uppercase text-sky-300 mb-1">Nota de campo</div>
+                <p id="lore-summary" class="text-slate-200"></p>
+            </div>
+            <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800">
+                <div class="text-[10px] font-mono uppercase text-amber-300 mb-1">Registro histórico y lore</div>
+                <p id="lore-body" class="text-slate-300 whitespace-pre-line"></p>
+            </div>
+            <div id="lore-moons-box" class="hidden bg-slate-900/70 rounded-xl p-3 border border-slate-800">
+                <div class="text-[10px] font-mono uppercase text-emerald-300 mb-2">Lunas asociadas (toca para leer)</div>
+                <div id="lore-moons-list" class="flex flex-wrap gap-1.5"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Continuous FREE flight HUD: single speed-menu button + heading/alignment strip -->
+    <div id="free-flight-hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+        <div class="mt-12 flex flex-col items-center gap-1.5 pr-0 sm:pr-[268px] transition-all">
+            <div class="relative hud-panel rounded-full px-3 py-1 text-[11px] font-mono text-sky-200 flex items-center gap-1.5 flex-wrap justify-center pointer-events-auto">
+                <span class="text-slate-300">FREE</span>
+                <span id="free-coords" class="text-sky-100">0, 0, 0</span>
+                <button id="btn-speed-menu" type="button" class="px-2.5 py-0.5 rounded-full bg-sky-500/25 text-sky-100 border border-sky-300/45 flex items-center gap-1" aria-expanded="false" aria-controls="free-speed-popover">
+                    <span id="free-speed-label">1× Crucero</span>
+                    <span class="text-[9px] opacity-80">▾</span>
+                </button>
+                <button id="btn-free-anchor-sol" type="button" class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-100 border border-amber-300/40">Rumbo Sol (0.0 al)</button>
+                <button id="btn-free-align-plane" type="button" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-100 border border-emerald-300/40">Alinear</button>
+
+                <!-- Consolidated Speed Regimes Popover -->
+                <div id="free-speed-popover" class="hidden absolute top-full mt-2 left-1/2 -translate-x-1/2 z-40 w-64 hud-panel rounded-2xl p-2.5 border-sky-400/35 text-left">
+                    <div class="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-700/70">
+                        <span class="text-[10px] font-mono uppercase text-sky-200">Régimen de Velocidad</span>
+                        <button id="btn-close-speed-popover" type="button" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] text-slate-200 flex items-center justify-center" aria-label="Cerrar velocidades">✕</button>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <button type="button" data-speed-tier="0" class="free-speed-option w-full px-2.5 py-1.5 rounded-xl text-[11px] font-mono flex items-center justify-between bg-sky-500/25 text-white border border-sky-300/45">
+                            <span>1× Crucero</span><span class="text-[9px] text-slate-300">Manual</span>
+                        </button>
+                        <button type="button" data-speed-tier="1" class="free-speed-option w-full px-2.5 py-1.5 rounded-xl text-[11px] font-mono flex items-center justify-between bg-white/5 text-slate-200 border border-white/10">
+                            <span>Subluz 12×</span><span class="text-[9px] text-slate-400">Sistema</span>
+                        </button>
+                        <button type="button" data-speed-tier="2" class="free-speed-option w-full px-2.5 py-1.5 rounded-xl text-[11px] font-mono flex items-center justify-between bg-white/5 text-indigo-200 border border-indigo-400/25">
+                            <span>Interestelar (al)</span><span class="text-[9px] text-indigo-300">Auto-freno</span>
+                        </button>
+                        <button type="button" data-speed-tier="3" class="free-speed-option w-full px-2.5 py-1.5 rounded-xl text-[11px] font-mono flex items-center justify-between bg-white/5 text-amber-200 border border-amber-400/25">
+                            <span>WARP 1000×</span><span class="text-[9px] text-amber-300">Auto-freno</span>
+                        </button>
+                    </div>
+                    <div id="free-autobreak-status" class="mt-2 pt-1.5 border-t border-slate-800 text-[10px] font-mono text-slate-300 flex items-center justify-between">
+                        <span id="free-autobreak-text">Auto-freno: Inactivo</span>
+                        <button id="btn-free-next-star" type="button" class="hidden px-2 py-0.5 rounded-lg bg-indigo-500/25 text-indigo-100 border border-indigo-300/45 text-[9px]">Rumbo</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Single-row compact distant star-system heading strip (zero teleportation) -->
+            <div id="free-distant-systems-tray" class="pointer-events-auto hud-panel rounded-full px-2 py-0.5 flex items-center gap-1 overflow-x-auto max-w-[94vw] border-indigo-400/25">
+                <span class="text-[9px] font-mono uppercase text-slate-400 px-1.5 shrink-0">Rumbo:</span>
+                <div id="free-distant-systems-list" class="flex items-center gap-1"></div>
+            </div>
+        </div>
+
+        <div class="mb-14 flex items-end justify-between gap-2 pr-0 sm:pr-[268px]">
+            <div class="hud-panel pointer-events-auto rounded-2xl p-1.5 grid grid-cols-3 gap-1">
+                <div></div>
+                <button type="button" data-thrust="fwd" class="free-thrust-btn w-11 h-9 rounded-xl bg-white/10 active:bg-sky-500/35 text-slate-100 text-xs font-bold">▲</button>
+                <div></div>
+                <button type="button" data-thrust="left" class="free-thrust-btn w-11 h-9 rounded-xl bg-white/10 active:bg-sky-500/35 text-slate-100 text-xs font-bold">◀</button>
+                <button type="button" data-thrust="back" class="free-thrust-btn w-11 h-9 rounded-xl bg-white/10 active:bg-sky-500/35 text-slate-100 text-xs font-bold">▼</button>
+                <button type="button" data-thrust="right" class="free-thrust-btn w-11 h-9 rounded-xl bg-white/10 active:bg-sky-500/35 text-slate-100 text-xs font-bold">▶</button>
+            </div>
+            <div class="hud-panel pointer-events-auto rounded-2xl p-1 flex flex-col gap-1">
+                <button type="button" data-thrust="up" class="free-thrust-btn px-3 h-8 rounded-xl bg-white/10 active:bg-sky-500/35 text-sky-200 text-[10px] font-semibold">Subir</button>
+                <button type="button" data-thrust="down" class="free-thrust-btn px-3 h-8 rounded-xl bg-white/10 active:bg-sky-500/35 text-sky-200 text-[10px] font-semibold">Bajar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="surface-hud" class="hidden fixed inset-0 z-30 pointer-events-none flex flex-col justify-between p-3 sm:p-5" style="padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 14px);">
+        <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 pointer-events-auto">
+                <button id="btn-surface-close-x" type="button" class="hud-panel rounded-xl w-9 h-9 flex items-center justify-center text-xs font-bold text-slate-100 border-slate-400/30 hover:bg-slate-800/80 active:scale-95 transition shrink-0" aria-label="Salir de superficie">✕</button>
+                <div class="hud-panel rounded-2xl px-3.5 py-2 border-slate-400/25">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+                        <span id="surface-body-name" class="text-xs sm:text-sm font-semibold text-slate-100">Tierra</span>
+                        <span id="surface-biome-badge" class="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-200 border border-slate-500/30">Ciudad</span>
+                        <span id="surface-grav-badge" class="text-[9px] font-mono px-2 py-0.5 rounded-full bg-slate-700/60 text-slate-200 border border-slate-500/30">1.00 g</span>
+                        <span id="surface-rcs-status" class="hidden text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/35">RCS &lt;90km</span>
+                    </div>
+                    <p id="surface-coords" class="text-[10px] font-mono text-slate-300 mt-1">X: 0.0 • Z: 0.0 • Alt: 0.0m • Salto: 0.85m</p>
+                </div>
+            </div>
+            <button id="btn-exit-surface" type="button" class="hud-panel pointer-events-auto rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-100 border-slate-400/30 hover:bg-slate-800/80 active:scale-95 transition shrink-0">
+                Órbita
+            </button>
+        </div>
+
+        <div class="flex items-end justify-between gap-3">
+            <div class="flex items-end gap-2.5">
+                <div id="roblox-stick-base" class="pointer-events-auto" aria-label="Joystick de movimiento">
+                    <div id="roblox-stick-knob"></div>
+                </div>
+                <div id="surface-radar-wrap" class="hud-panel pointer-events-auto rounded-2xl p-1.5 border-slate-400/25">
+                    <canvas id="surface-radar" width="84" height="84" class="block rounded-xl bg-slate-900/90"></canvas>
+                    <p class="text-[9px] text-center text-slate-400 mt-0.5 font-mono">30×30</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-end gap-2 pointer-events-auto">
+                <div id="rcs-controls" class="hidden hud-panel rounded-2xl p-1.5 flex items-center gap-1.5 border-sky-400/35">
+                    <button id="btn-rcs-trim" type="button" class="rcs-btn px-2.5 py-2 rounded-xl bg-sky-500/15 text-sky-200 border border-sky-400/30 text-[10px] font-mono font-semibold" aria-label="Pulso lateral RCS">TRIM</button>
+                    <button id="btn-rcs-down" type="button" class="rcs-btn px-3 py-2 rounded-xl bg-sky-500/25 text-sky-100 border border-sky-300/45 text-[10px] font-mono font-bold" aria-label="Descenso RCS">RCS ▼</button>
+                </div>
+                <button id="roblox-jump-btn" type="button" aria-label="Saltar">
+                    SALTAR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <nav id="hud-bottom" class="fixed bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none" style="bottom: calc(var(--safe-bottom) + 12px); left: calc(var(--safe-left) + 12px); right: calc(var(--safe-right) + 12px);">
+        <div id="bottom-dock" class="hud-panel pointer-events-auto rounded-2xl px-2 py-1.5 flex items-center gap-1.5 overflow-x-auto max-w-full"></div>
+    </nav>
+
+    <!-- Non-overlapping top-center toast -->
+    <div id="toast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 hud-panel rounded-full px-3.5 py-1 text-[11px] text-sky-200 border-sky-400/35 whitespace-nowrap max-w-[90vw] truncate"></div>
+
+    <div id="error-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex items-center justify-center p-6">
+        <div class="max-w-md w-full hud-panel rounded-2xl p-5 border-rose-500/35">
+            <h2 class="text-base font-bold text-rose-300">Error de inicialización WebGL</h2>
+            <p id="error-message" class="text-xs text-slate-300 mt-2 font-mono"></p>
+            <button id="btn-retry-boot" type="button" class="mt-4 px-4 py-2 rounded-xl bg-rose-500/20 text-rose-200 border border-rose-400/35 text-xs font-semibold">Reintentar</button>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // ---------------------------------------------------------------------
+        // 1. PROCEDURAL & PHYSICS HELPERS
+        // ---------------------------------------------------------------------
+        function seededRandom(seed) {
+            var s = (seed || 1) % 2147483647;
+            if (s <= 0) s += 2147483646;
+            return function() {
+                s = (s * 16807) % 2147483647;
+                return (s - 1) / 2147483646;
+            };
+        }
+
+        function hash2D(x, y, seed) {
+            var n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
+            return n - Math.floor(n);
+        }
+
+        function valueNoise2D(x, y, seed) {
+            var ix = Math.floor(x), iy = Math.floor(y);
+            var fx = x - ix, fy = y - iy;
+            var ux = fx * fx * (3 - 2 * fx);
+            var uy = fy * fy * (3 - 2 * fy);
+            var a = hash2D(ix, iy, seed);
+            var b = hash2D(ix + 1, iy, seed);
+            var c = hash2D(ix, iy + 1, seed);
+            var d = hash2D(ix + 1, iy + 1, seed);
+            return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+        }
+
+        function fbm2D(x, y, seed, octaves) {
+            var val = 0, amp = 0.5, freq = 1, norm = 0;
+            var oct = octaves || 4;
+            for (var i = 0; i < oct; i++) {
+                val += amp * valueNoise2D(x * freq, y * freq, seed + i * 19);
+                norm += amp;
+                freq *= 2.04;
+                amp *= 0.5;
+            }
+            return norm > 0 ? val / norm : 0;
+        }
+
+        function ridgedFbm2D(x, y, seed, octaves) {
+            var val = 0, amp = 0.5, freq = 1, norm = 0;
+            var oct = octaves || 3;
+            for (var i = 0; i < oct; i++) {
+                var n = valueNoise2D(x * freq, y * freq, seed + i * 31);
+                var ridge = 1.0 - Math.abs(n * 2.0 - 1.0);
+                val += amp * ridge * ridge;
+                norm += amp;
+                freq *= 2.08;
+                amp *= 0.5;
+            }
+            return norm > 0 ? val / norm : 0;
+        }
+
+        function parseGravityG(gravStr, fallbackG) {
+            if (typeof gravStr === 'number' && isFinite(gravStr)) return Math.max(0.0005, gravStr);
+            if (typeof gravStr === 'string') {
+                var m = gravStr.match(/([0-9]+(?:\.[0-9]+)?)/);
+                if (m) return Math.max(0.0005, parseFloat(m[1]));
+            }
+            return fallbackG || 1.0;
+        }
+
+        function getEffectiveJumpPhysics(gravityG, isGas, diameterKm, bodyName, bodyType) {
+            var g = Math.max(0.0005, gravityG || 1.0);
+            var isMicroBody = typeof diameterKm === 'number' && diameterKm > 0 && diameterKm < 90;
+            var earthJumpHeight = 0.85;
+            var vEarth = Math.sqrt(2.0 * 9.81 * earthJumpHeight);
+
+            var realGravityAccel = 9.81 * g;
+            var visualScale = 1.0;
+            var drag = 0.0;
+            var apexHeight;
+
+            if (isGas) {
+                var gasG = Math.max(1.0, g);
+                apexHeight = Math.max(0.48, Math.min(0.85, earthJumpHeight / Math.pow(gasG, 0.52)));
+                var simAccelGas = 9.81 * Math.pow(gasG, 0.55);
+                var simJumpVelGas = Math.max(3.1, Math.sqrt(2.0 * simAccelGas * apexHeight));
+                return {
+                    accel: simAccelGas,
+                    jumpVelocity: simJumpVelGas,
+                    apexHeight: apexHeight,
+                    drag: 0.15,
+                    isMicroBody: false,
+                    ceilingY: 6.0
+                };
+            }
+
+            if (bodyName === 'Encélado') {
+                apexHeight = 14.5;
+                visualScale = 0.34;
+            } else if (bodyName === 'Luna') {
+                apexHeight = 4.6;
+                visualScale = 0.55;
+            } else if (bodyName === 'Titán') {
+                apexHeight = 5.4;
+                visualScale = 0.50;
+                drag = 0.35;
+            } else if (isMicroBody) {
+                apexHeight = Math.min(28.0, Math.max(9.0, 1.4 / Math.pow(g, 0.35)));
+                visualScale = 0.26;
+            } else {
+                var rawHeight = earthJumpHeight / g;
+                apexHeight = Math.min(18.0, Math.max(0.35, rawHeight));
+                visualScale = rawHeight > 6.0 ? 0.42 : 0.85;
+                if (bodyType === 'ice') drag = 0.04;
+            }
+
+            var simAccel = Math.max(1.4, Math.min(28.0, realGravityAccel * visualScale));
+            var jumpVelocity = Math.sqrt(2.0 * simAccel * apexHeight);
+            if (Math.abs(g - 1.0) < 0.02 && !bodyName) {
+                simAccel = 9.81;
+                jumpVelocity = vEarth;
+                apexHeight = earthJumpHeight;
+            }
+
+            return {
+                accel: simAccel,
+                jumpVelocity: jumpVelocity,
+                apexHeight: apexHeight,
+                drag: drag,
+                isMicroBody: isMicroBody,
+                ceilingY: isMicroBody ? 48.0 : 28.0
+            };
+        }
+
+        function setTextSafe(id, text) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = text;
+        }
+
+        var toastTimer = null;
+        function showToast(msg) {
+            var el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function() { el.classList.add('hidden'); }, 2200);
+        }
+
+        // ---------------------------------------------------------------------
+        // 2. 13 STAR SYSTEMS & DETERMINISTIC EXOPLANET GENERATOR (3-14 PLANETS)
+        // ---------------------------------------------------------------------
+        function makeMoon(name, radius, dist, speed, type, seed, gravity, diameterKm, lore) {
+            return {
+                name: name, radius: radius, dist: dist, speed: speed,
+                type: type || 'lunar', seed: seed || 42,
+                temp: type === 'ice' ? '-195 °C' : '-65 °C',
+                gravity: gravity || '0.17 g',
+                diameterKm: diameterKm || 3474,
+                lore: lore || 'Satélite natural catalogado por sondas ligeras de LiteSpace.'
+            };
+        }
+
+        function makeDwarf(name, type, radius, dist, speed, color, temp, gravity, diameterKm, seed, lore, moons) {
+            return {
+                name: name, isDwarf: true, type: type || 'ice', radius: radius, dist: dist, speed: speed,
+                color: color, temp: temp || '-220 °C', gravity: gravity || '0.06 g',
+                diameterKm: diameterKm || 940, seed: seed || 77,
+                hasAtmosphere: false, ring: null, lore: lore, moons: moons || []
+            };
+        }
+
+        var BIOME_PALETTES = {
+            rock:     { colors: [0x8d9196, 0x9c8b7a, 0x767c84], tempRange: [60, 260], gravRange: [0.32, 1.25], diamRange: [4200, 14500] },
+            desert:   { colors: [0xc4a25e, 0xb3744e, 0xc99c6b], tempRange: [25, 340],  gravRange: [0.45, 1.55], diamRange: [6200, 22000] },
+            ocean:    { colors: [0x4b7fa8, 0x458b9c, 0x528f7c], tempRange: [-15, 38],   gravRange: [0.75, 1.85], diamRange: [9500, 26500] },
+            gas:      { colors: [0xb89370, 0xc2b394, 0x7c96b3, 0x9e8474], tempRange: [-195, -55], gravRange: [1.35, 2.95], diamRange: [58000, 148000] },
+            ice:      { colors: [0x7fb4c4, 0x577aa3, 0x97bcc9], tempRange: [-235, -135], gravRange: [0.42, 1.45], diamRange: [14000, 56000] },
+            volcanic: { colors: [0xb56652, 0x8f4e43, 0xa86446], tempRange: [180, 540],  gravRange: [0.68, 1.75], diamRange: [7800, 21000] },
+            alien:    { colors: [0x6da89c, 0x589c9a, 0x78b59a], tempRange: [-160, 95],  gravRange: [0.35, 1.35], diamRange: [8500, 68000] }
+        };
+
+        var ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV'];
+
+        function generateSystemPlanets(starData, rng) {
+            var targetCount = 3 + Math.floor(rng() * 12);
+            var existing = (starData.planets || []).slice();
+            var generated = [];
+            var cursorDist = 16;
+
+            for (var i = 0; i < targetCount; i++) {
+                var seed = (starData.seed * 100) + i * 37 + 13;
+                var pRng = seededRandom(seed);
+                var base = existing[i] || null;
+
+                var type;
+                if (base && base.type) {
+                    type = base.type;
+                } else if (starData.isAnomaly) {
+                    type = pRng() > 0.35 ? 'alien' : (pRng() > 0.5 ? 'ice' : 'gas');
+                } else if (i < 2) {
+                    type = pRng() > 0.5 ? 'rock' : 'volcanic';
+                } else if (i < Math.floor(targetCount * 0.58)) {
+                    var midChoices = ['ocean', 'desert', 'rock', 'alien'];
+                    type = midChoices[Math.floor(pRng() * midChoices.length)];
+                } else if (i < Math.floor(targetCount * 0.86)) {
+                    type = pRng() > 0.35 ? 'gas' : 'ice';
+                } else {
+                    type = 'ice';
+                }
+
+                var isDwarf = !base && i >= targetCount - 2 && pRng() < 0.65;
+                var palette = BIOME_PALETTES[type] || BIOME_PALETTES.rock;
+
+                var radius = base ? base.radius : (
+                    isDwarf ? (0.58 + pRng() * 0.32) :
+                    type === 'gas' ? (3.6 + pRng() * 2.1) :
+                    type === 'ice' ? (2.2 + pRng() * 1.5) :
+                    (1.25 + pRng() * 1.45)
+                );
+
+                cursorDist += (base && i === 0) ? base.dist : (8.5 + radius * 1.85 + pRng() * 7.5);
+                var dist = base ? Math.max(base.dist, cursorDist * 0.55 + i * 8) : Math.round(cursorDist);
+                if (i > 0 && dist <= generated[i - 1].dist + 6) {
+                    dist = generated[i - 1].dist + 9;
+                }
+
+                var speed = base ? base.speed : Math.max(0.018, (0.36 / Math.pow(dist / 16, 0.58)));
+                var color = base ? base.color : palette.colors[Math.floor(pRng() * palette.colors.length)];
+                var gravVal = base ? parseGravityG(base.gravity, 1.0) : (
+                    isDwarf ? (0.03 + pRng() * 0.08) :
+                    (palette.gravRange[0] + pRng() * (palette.gravRange[1] - palette.gravRange[0]))
+                );
+                var diamVal = base ? (base.diameterKm || 12742) : Math.round(
+                    isDwarf ? (620 + pRng() * 1850) :
+                    (palette.diamRange[0] + pRng() * (palette.diamRange[1] - palette.diamRange[0]))
+                );
+                var tempVal = base ? base.temp : Math.round(
+                    palette.tempRange[0] + pRng() * (palette.tempRange[1] - palette.tempRange[0])
+                ) + ' °C';
+
+                var ring = base ? base.ring : (
+                    (type === 'gas' || (type === 'ice' && pRng() < 0.32)) && pRng() < 0.55
+                        ? { inner: radius * 1.32, outer: radius * (2.05 + pRng() * 0.45), color: 0xaab8c4 }
+                        : null
+                );
+
+                var name = base ? base.name : (starData.name + ' ' + (ROMAN_NUMERALS[i] || (i + 1)));
+                var moons = (base && base.moons) ? base.moons.slice() : [];
+                if (!base) {
+                    var moonCount = type === 'gas' ? (1 + Math.floor(pRng() * 3)) : (pRng() < 0.45 ? 1 : 0);
+                    for (var m = 0; m < moonCount; m++) {
+                        var isMicro = m === moonCount - 1 && pRng() < 0.45;
+                        var mDiam = isMicro ? (14 + Math.round(pRng() * 64)) : (320 + Math.round(pRng() * 3400));
+                        var mGrav = isMicro ? (0.0005 + pRng() * 0.008).toFixed(4) + ' g' : (0.03 + pRng() * 0.16).toFixed(2) + ' g';
+                        var mType = type === 'ice' || type === 'gas' ? 'ice' : (type === 'alien' ? 'alien' : 'lunar');
+                        moons.push(makeMoon(
+                            name + '-' + String.fromCharCode(97 + m),
+                            isMicro ? 0.22 : (0.34 + pRng() * 0.26),
+                            radius * 2.1 + m * 1.85,
+                            (0.9 + pRng() * 1.2) * (pRng() > 0.5 ? 1 : -1),
+                            mType,
+                            seed + 50 + m,
+                            mGrav,
+                            mDiam,
+                            isMicro
+                                ? 'Microluna catalogada (~' + mDiam + ' km). Requiere RCS para retorno controlado.'
+                                : 'Satélite en órbita estable alrededor de ' + name + '.'
+                        ));
+                    }
+                }
+
+                var lore = base ? base.lore : (
+                    'Mundo ' + (isDwarf ? 'enano ' : '') + 'de bioma ' + type +
+                    ' en el sistema ' + starData.name + ' (' + starData.spec + '). ' +
+                    (type === 'gas'
+                        ? 'Atmósfera profunda explorada mediante plataformas flotantes.'
+                        : 'Superficie 30×30 cartografiada con gravedad calibrada de ' + gravVal.toFixed(2) + ' g.')
+                );
+
+                generated.push({
+                    name: name,
+                    isDwarf: isDwarf,
+                    type: type,
+                    radius: radius,
+                    dist: dist,
+                    speed: speed,
+                    color: color,
+                    temp: tempVal,
+                    gravity: gravVal.toFixed(2) + ' g',
+                    diameterKm: diamVal,
+                    seed: seed,
+                    isHome: !!(base && base.isHome),
+                    hasAtmosphere: base ? !!base.hasAtmosphere : (type === 'ocean' || type === 'gas' || type === 'alien'),
+                    hasAurora: !!(base && base.hasAurora),
+                    ring: ring,
+                    lore: lore,
+                    moons: moons
+                });
+            }
+            return generated;
+        }
+
+        var STAR_CATALOG = [
+            {
+                id: 'sol', name: 'Sol', spec: 'G2V', distanceLy: 0.0, starColor: 0xd9b879, starRadius: 8.5, diameterKm: 1392700, seed: 101, coords: [0, 0, 0], isSolBase: true,
+                lore: 'Estrella de secuencia principal de tipo G2V y centro gravitatorio del Sistema Solar. Su zona térmica extrema impide cualquier descenso superficial.',
+                planets: [
+                    { name: 'Mercurio', type: 'rock', radius: 1.15, dist: 16, speed: 0.42, color: 0x8d9196, temp: '167 °C', gravity: '0.38 g', diameterKm: 4879, seed: 11, lore: 'Mundo rocoso acorazado y golpeado por impactos antiguos.' },
+                    { name: 'Venus', type: 'desert', radius: 1.85, dist: 23, speed: 0.30, color: 0xc4a25e, temp: '464 °C', gravity: '0.90 g', diameterKm: 12104, seed: 12, hasAtmosphere: true, lore: 'Envuelto en nubes densas y rotación retrógrada.' },
+                    {
+                        name: 'Tierra', type: 'ocean', radius: 2.1, dist: 32, speed: 0.22, color: 0x4b7fa8, temp: '15 °C', gravity: '1.00 g', diameterKm: 12742, seed: 13, isHome: true, hasAtmosphere: true, hasAurora: true,
+                        lore: 'Tercer planeta del sistema y refugio de biosfera compleja, océanos y redes orbitales.',
+                        moons: [makeMoon('Luna', 0.56, 5.4, 1.45, 'lunar', 1301, '0.165 g', 3474, 'Satélite natural a escala orbital de referencia.')]
+                    },
+                    {
+                        name: 'Marte', type: 'desert', radius: 1.55, dist: 42, speed: 0.17, color: 0xb3744e, temp: '-63 °C', gravity: '0.38 g', diameterKm: 6779, seed: 14, hasAtmosphere: true,
+                        lore: 'Planeta desértico de óxido de hierro con cañones colosales.',
+                        moons: [
+                            makeMoon('Fobos', 0.22, 2.7, 2.5, 'lunar', 1401, '0.0006 g', 22, 'Luna interior (~22 km). Requiere RCS para retorno controlado.'),
+                            makeMoon('Deimos', 0.18, 3.8, 1.6, 'lunar', 1402, '0.0003 g', 12, 'Satélite exterior (~12 km). Requiere RCS para retorno controlado.')
+                        ]
+                    },
+                    makeDwarf('Ceres', 'lunar', 0.72, 51, 0.13, 0x76787e, '-105 °C', '0.029 g', 939, 150, 'Planeta enano del cinturón principal de asteroides.', []),
+                    {
+                        name: 'Júpiter', type: 'gas', radius: 5.2, dist: 66, speed: 0.09, color: 0xb89370, temp: '-110 °C', gravity: '2.53 g', diameterKm: 139820, seed: 16, hasAtmosphere: true,
+                        lore: 'Gigante gaseoso de alta gravedad superficial. Explorado desde plataformas flotantes.',
+                        moons: [
+                            makeMoon('Ío', 0.44, 7.6, 2.2, 'volcanic', 1601, '0.183 g', 3643, 'Actividad volcánica por marea.'),
+                            makeMoon('Europa', 0.40, 9.4, 1.7, 'ice', 1602, '0.134 g', 3121, 'Corteza helada sobre océano salino.'),
+                            makeMoon('Ganímedes', 0.62, 11.6, 1.2, 'ice', 1603, '0.146 g', 5268, 'Luna más grande del Sistema Solar.'),
+                            makeMoon('Calisto', 0.54, 13.8, 0.85, 'lunar', 1604, '0.126 g', 4821, 'Superficie saturada de cráteres.')
+                        ]
+                    },
+                    {
+                        name: 'Saturno', type: 'gas', radius: 4.3, dist: 88, speed: 0.065, color: 0xc2b394, temp: '-140 °C', gravity: '1.07 g', diameterKm: 116460, seed: 17, hasAtmosphere: true, ring: { inner: 5.6, outer: 9.8, color: 0xb5a88d },
+                        lore: 'Gigante gaseoso esculpido por anillos helados de baja densidad.',
+                        moons: [
+                            makeMoon('Titán', 0.60, 12.2, 1.1, 'desert', 1701, '0.138 g', 5149, 'Atmósfera densa y lagos de metano.'),
+                            makeMoon('Encélado', 0.34, 9.6, 1.8, 'ice', 1702, '0.0115 g', 504, 'Criovolcanes polares; salto calibrado con límite seguro.')
+                        ]
+                    },
+                    { name: 'Urano', type: 'ice', radius: 3.1, dist: 110, speed: 0.045, color: 0x7fb4c4, temp: '-195 °C', gravity: '0.89 g', diameterKm: 50724, seed: 18, hasAtmosphere: true, ring: { inner: 4.0, outer: 5.3, color: 0x93b7c4 }, lore: 'Gigante de hielo con inclinación axial extrema.', moons: [makeMoon('Titania', 0.36, 5.8, 1.3, 'ice', 1801, '0.038 g', 1577, 'Mayor satélite de Urano.')] },
+                    { name: 'Neptuno', type: 'ice', radius: 3.0, dist: 132, speed: 0.035, color: 0x577aa3, temp: '-200 °C', gravity: '1.14 g', diameterKm: 49244, seed: 19, hasAtmosphere: true, lore: 'Gigante exterior de vientos supersónicos.', moons: [makeMoon('Tritón', 0.46, 6.0, -1.1, 'ice', 1901, '0.079 g', 2706, 'Luna capturada de órbita retrógrada.')] },
+                    makeDwarf('Plutón', 'ice', 0.68, 152, 0.028, 0xa1968b, '-229 °C', '0.063 g', 2376, 201, 'Planeta enano del cinturón de Kuiper.', [makeMoon('Caronte', 0.34, 2.5, 1.6, 'lunar', 2011, '0.029 g', 1212, 'Compañero binario de Plutón.')]),
+                    makeDwarf('Haumea', 'ice', 0.58, 166, 0.024, 0xafb8bf, '-241 °C', '0.045 g', 1632, 202, 'Planeta enano elipsoidal de rotación rápida.'),
+                    makeDwarf('Makemake', 'ice', 0.60, 180, 0.021, 0xb09175, '-243 °C', '0.051 g', 1430, 203, 'Planeta enano transneptuniano.'),
+                    makeDwarf('Eris', 'ice', 0.66, 198, 0.018, 0xb6bec4, '-231 °C', '0.084 g', 2326, 204, 'Planeta enano masivo del disco disperso.')
+                ]
+            },
+            { id: 'trappist-1', name: 'TRAPPIST-1', spec: 'M8V', distanceLy: 4.1, starColor: 0xc9745e, starRadius: 5.2, diameterKm: 166000, seed: 205, coords: [540, 65, -420], lore: 'Enana ultracría con mundos rocosos y familias planetarias.', planets: [] },
+            { id: 'proxima', name: 'Próxima Centauri', spec: 'M5.5Ve', distanceLy: 4.2, starColor: 0xbd6a59, starRadius: 4.8, diameterKm: 214000, seed: 301, coords: [-620, -80, 480], lore: 'Vecina estelar más cercana al Sol.', planets: [] },
+            { id: 'sirius', name: 'Sirio A', spec: 'A1V', distanceLy: 8.6, starColor: 0xaec4d9, starRadius: 10.5, diameterKm: 2380000, seed: 401, coords: [860, 130, 690], lore: 'Estrella blanca de gran luminosidad.', planets: [] },
+            { id: 'kepler-186', name: 'Kepler-186', spec: 'M1V', distanceLy: 18.4, starColor: 0xc48064, starRadius: 6.2, diameterKm: 750000, seed: 501, coords: [-980, 175, -780], lore: 'Sistema con mundos interiores y borde helado.', planets: [] },
+            { id: 'vega', name: 'Vega', spec: 'A0Va', distanceLy: 25.0, starColor: 0xb4c6d6, starRadius: 9.8, diameterKm: 3300000, seed: 601, coords: [1180, -140, -960], lore: 'Rodeada por un disco de escombros cálidos.', planets: [] },
+            { id: 'tau-ceti', name: 'Tau Ceti', spec: 'G8V', distanceLy: 11.9, starColor: 0xc9b88e, starRadius: 7.4, diameterKm: 1100000, seed: 701, coords: [-410, 290, 960], lore: 'Veterana de secuencia principal.', planets: [] },
+            { id: 'hd-40307', name: 'HD 40307', spec: 'K2.5V', distanceLy: 42.0, starColor: 0xc49268, starRadius: 6.9, diameterKm: 980000, seed: 801, coords: [290, -340, -1240], lore: 'Sistema dominado por supertierras.', planets: [] },
+            { id: 'sector-09', name: 'SECTOR-09 // ???', spec: 'ANOMALÍA', distanceLy: 66.6, starColor: 0x76b5a6, starRadius: 9.2, diameterKm: 950000, isAnomaly: true, seed: 909, coords: [1420, 320, 1320], lore: 'Coordenadas no cartografiadas donde el espacio se pliega alrededor de Vórtice-X.', planets: [] },
+            { id: 'helios-x', name: 'Helios-X', spec: 'F5V', distanceLy: 14.2, starColor: 0xc9c088, starRadius: 8.8, diameterKm: 1850000, seed: 1001, coords: [-1260, -220, -540], lore: 'Estrella brillante de clase F.', planets: [] },
+            { id: 'altair', name: 'Altair', spec: 'A7V', distanceLy: 16.7, starColor: 0xadc0cf, starRadius: 9.4, diameterKm: 2500000, seed: 1101, coords: [760, -420, 1120], lore: 'Rotación rápida que achata sus polos.', planets: [] },
+            { id: 'aldebaran', name: 'Aldebarán', spec: 'K5III', distanceLy: 65.1, starColor: 0xc48864, starRadius: 11.4, diameterKm: 61000000, seed: 1201, coords: [-1560, 390, 680], lore: 'Gigante naranja de órbita amplia.', planets: [] },
+            { id: 'polaris', name: 'Polaris', spec: 'F7Ib', distanceLy: 120.0, starColor: 0xc4ccd4, starRadius: 10.8, diameterKm: 52000000, seed: 1301, coords: [80, 980, -1480], lore: 'Faro celeste en el eje norte.', planets: [] }
+        ];
+
+        STAR_CATALOG.forEach(function(star) {
+            if (star.isSolBase) return;
+            var rng = seededRandom(star.seed * 13 + 7);
+            star.planets = generateSystemPlanets(star, rng);
+        });
+
+        // ---------------------------------------------------------------------
+        // 3. MULTI-LAYER PROCEDURAL PBR-LIKE TEXTURES (ALBEDO + BUMP + CLOUDS)
+        // ---------------------------------------------------------------------
+        var textureCache = {};
+        var renderer = null, scene = null, camera = null;
+
+        function getBodyTextureSet(type, seed, isStar) {
+            var key = (isStar ? 'star_v3_' : 'pbr_v3_') + type + '_' + seed;
+            if (textureCache[key]) return textureCache[key];
+
+            var w = isStar ? 256 : 512;
+            var h = isStar ? 128 : 256;
+
+            var albedoCanvas = document.createElement('canvas');
+            albedoCanvas.width = w; albedoCanvas.height = h;
+            var aCtx = albedoCanvas.getContext('2d');
+            var aImg = aCtx.createImageData(w, h);
+            var aData = aImg.data;
+
+            var bumpCanvas = document.createElement('canvas');
+            bumpCanvas.width = w; bumpCanvas.height = h;
+            var bCtx = bumpCanvas.getContext('2d');
+            var bImg = bCtx.createImageData(w, h);
+            var bData = bImg.data;
+
+            var cloudCanvas = null;
+            var cCtx = null, cImg = null, cData = null;
+            if (!isStar && (type === 'ocean' || type === 'gas' || type === 'alien' || type === 'desert')) {
+                cloudCanvas = document.createElement('canvas');
+                cloudCanvas.width = w; cloudCanvas.height = h;
+                cCtx = cloudCanvas.getContext('2d');
+                cImg = cCtx.createImageData(w, h);
+                cData = cImg.data;
+            }
+
+            var rng = seededRandom(seed * 29 + 3);
+            var craters = [];
+            if (!isStar && (type === 'lunar' || type === 'rock' || type === 'ice' || type === 'volcanic')) {
+                var cCount = type === 'lunar' ? 34 : 18;
+                for (var c = 0; c < cCount; c++) {
+                    craters.push({
+                        x: rng(),
+                        y: 0.12 + rng() * 0.76,
+                        r: 0.02 + rng() * 0.065,
+                        depth: 0.35 + rng() * 0.55
+                    });
+                }
+            }
+
+            var vortices = [];
+            if (!isStar && type === 'gas') {
+                for (var v = 0; v < 5; v++) {
+                    vortices.push({
+                        x: rng(),
+                        y: 0.22 + rng() * 0.56,
+                        rx: 0.045 + rng() * 0.065,
+                        ry: 0.025 + rng() * 0.04,
+                        swirl: (rng() > 0.5 ? 1 : -1) * (1.8 + rng() * 2.2)
+                    });
+                }
+            }
+
+            for (var y = 0; y < h; y++) {
+                var ny = y / h;
+                var latFactor = Math.sin(ny * Math.PI);
+                var polarIce = Math.pow(Math.abs(ny - 0.5) * 2.0, 3.2);
+
+                for (var x = 0; x < w; x++) {
+                    var nx = x / w;
+                    // Domain warping using seamless-ish trig coordinates
+                    var angle = nx * Math.PI * 2;
+                    var sx = Math.cos(angle) * 2.2 + 3.0;
+                    var sz = Math.sin(angle) * 2.2 + 3.0;
+
+                    var warpX = (fbm2D(sx + ny * 2.5, sz + seed * 0.01, seed + 5, 3) - 0.5) * 0.22;
+                    var warpY = (fbm2D(sz - ny * 2.1, sx + seed * 0.02, seed + 17, 3) - 0.5) * 0.16;
+
+                    var baseFbm = fbm2D(nx * 6.0 + warpX, ny * 3.2 + warpY, seed + 11, 4);
+                    var ridge = ridgedFbm2D(nx * 7.5 + warpX * 1.4, ny * 4.0 + warpY, seed + 43, 3);
+                    var micro = (hash2D(x, y, seed + 97) - 0.5) * 0.08;
+
+                    var idx = (y * w + x) * 4;
+                    var r = 110, g = 112, b = 116;
+                    var bump = Math.floor(baseFbm * 255);
+
+                    if (isStar) {
+                        var gran = fbm2D(nx * 18.0 + warpX * 2.0, ny * 9.0, seed + 71, 3);
+                        var limb = 0.62 + 0.38 * latFactor;
+                        r = Math.min(232, Math.floor((182 + gran * 46) * limb));
+                        g = Math.min(212, Math.floor((136 + gran * 64) * limb));
+                        b = Math.min(188, Math.floor((82 + gran * 76) * limb));
+                        bump = Math.floor(gran * 255);
+                    } else if (type === 'gas') {
+                        var vx = nx, vy = ny;
+                        for (var vi = 0; vi < vortices.length; vi++) {
+                            var vt = vortices[vi];
+                            var dx = vx - vt.x;
+                            var dy = (vy - vt.y) * 1.6;
+                            var d2 = dx * dx + dy * dy;
+                            var r2 = vt.rx * vt.rx;
+                            if (d2 < r2) {
+                                var fall = 1.0 - Math.sqrt(d2) / vt.rx;
+                                vy += Math.sin(fall * Math.PI) * vt.ry * 0.35 * vt.swirl;
+                            }
+                        }
+                        var band = Math.sin(vy * 26.0 + baseFbm * 5.2 + warpX * 7.0) * 0.5 + 0.5;
+                        var fineBand = Math.cos(vy * 64.0 - ridge * 3.5) * 0.5 + 0.5;
+                        var tMix = band * 0.72 + fineBand * 0.28;
+                        r = 96 + tMix * 84 + micro * 40;
+                        g = 84 + tMix * 74 + micro * 35;
+                        b = 74 + tMix * 68 + micro * 30;
+                        bump = Math.floor((band * 0.65 + fineBand * 0.35) * 255);
+                        if (cData) {
+                            var cAlpha = Math.max(0, Math.min(115, Math.floor((fineBand - 0.52) * 230 * latFactor)));
+                            cData[idx] = 216; cData[idx + 1] = 208; cData[idx + 2] = 196; cData[idx + 3] = cAlpha;
+                        }
+                    } else if (type === 'ocean') {
+                        var continent = baseFbm * 0.74 + ridge * 0.26;
+                        if (polarIce > 0.68 + baseFbm * 0.14) {
+                            r = 186; g = 196; b = 204;
+                            bump = 175;
+                        } else if (continent > 0.55) {
+                            var elev = Math.min(1, (continent - 0.55) * 3.2);
+                            r = 66 + elev * 78 + micro * 45;
+                            g = 104 + elev * 46 + micro * 40;
+                            b = 76 + elev * 42 + micro * 30;
+                            bump = Math.floor(150 + elev * 105);
+                        } else if (continent > 0.515) {
+                            r = 152; g = 144; b = 122;
+                            bump = 132;
+                        } else {
+                            var depth = Math.max(0, (0.515 - continent) * 2.4);
+                            r = Math.max(24, 52 - depth * 28);
+                            g = Math.max(46, 98 - depth * 42);
+                            b = Math.max(82, 152 - depth * 56);
+                            bump = 78;
+                        }
+                        if (cData) {
+                            var cloudFbm = fbm2D(nx * 8.5 + warpX * 1.8, ny * 4.5 + warpY * 1.5, seed + 131, 4);
+                            var cA = cloudFbm > 0.54 ? Math.min(165, Math.floor((cloudFbm - 0.54) * 560)) : 0;
+                            cData[idx] = 218; cData[idx + 1] = 224; cData[idx + 2] = 230; cData[idx + 3] = cA;
+                        }
+                    } else if (type === 'ice') {
+                        var fracture = Math.abs(ridge - 0.5) < 0.055 ? 0.65 : 1.0;
+                        r = (118 + baseFbm * 58 + micro * 35) * fracture;
+                        g = (146 + baseFbm * 48 + micro * 30) * fracture;
+                        b = (164 + baseFbm * 40 + micro * 28) * fracture;
+                        bump = Math.floor((baseFbm * 0.55 + ridge * 0.45) * 255 * fracture);
+                    } else if (type === 'volcanic') {
+                        var crack = ridge > 0.77 ? 1 : 0;
+                        if (crack) {
+                            r = 198; g = 104; b = 56;
+                            bump = 40;
+                        } else {
+                            r = 56 + baseFbm * 34 + micro * 30;
+                            g = 52 + baseFbm * 26 + micro * 24;
+                            b = 52 + baseFbm * 24 + micro * 22;
+                            bump = Math.floor((0.45 + ridge * 0.55) * 255);
+                        }
+                    } else if (type === 'desert') {
+                        var dune = Math.sin((nx * 14.0 + baseFbm * 4.0) * Math.PI) * 0.5 + 0.5;
+                        r = 128 + baseFbm * 46 + dune * 18 + micro * 28;
+                        g = 98 + baseFbm * 38 + dune * 14 + micro * 24;
+                        b = 70 + baseFbm * 26 + dune * 10 + micro * 20;
+                        bump = Math.floor((baseFbm * 0.5 + dune * 0.5) * 235);
+                        if (cData) {
+                            var dustA = baseFbm > 0.62 ? Math.floor((baseFbm - 0.62) * 190) : 0;
+                            cData[idx] = 196; cData[idx + 1] = 172; cData[idx + 2] = 142; cData[idx + 3] = dustA;
+                        }
+                    } else if (type === 'alien') {
+                        var bio = ridge * 0.6 + baseFbm * 0.4;
+                        r = 46 + bio * 42 + micro * 24;
+                        g = 104 + bio * 76 + micro * 32;
+                        b = 102 + bio * 66 + micro * 30;
+                        bump = Math.floor(bio * 255);
+                        if (cData) {
+                            var veilA = bio > 0.68 ? Math.floor((bio - 0.68) * 260) : 0;
+                            cData[idx] = 142; cData[idx + 1] = 204; cData[idx + 2] = 192; cData[idx + 3] = veilA;
+                        }
+                    } else {
+                        var rockH = baseFbm * 0.62 + ridge * 0.38;
+                        r = 76 + rockH * 56 + micro * 36;
+                        g = 75 + rockH * 54 + micro * 34;
+                        b = 74 + rockH * 52 + micro * 32;
+                        bump = Math.floor(rockH * 255);
+                    }
+
+                    // Crater rim & interior shading for rocky/icy/lunar bodies
+                    if (craters.length > 0) {
+                        for (var ci = 0; ci < craters.length; ci++) {
+                            var cr = craters[ci];
+                            var cdx = nx - cr.x;
+                            if (cdx > 0.5) cdx -= 1;
+                            if (cdx < -0.5) cdx += 1;
+                            var cdy = ny - cr.y;
+                            var dist = Math.sqrt(cdx * cdx + cdy * cdy) / cr.r;
+                            if (dist < 1.18) {
+                                if (dist < 0.82) {
+                                    var bowl = (1.0 - (dist / 0.82) * (dist / 0.82)) * cr.depth;
+                                    r *= (1.0 - bowl * 0.32);
+                                    g *= (1.0 - bowl * 0.32);
+                                    b *= (1.0 - bowl * 0.32);
+                                    bump = Math.max(0, Math.floor(bump * (1.0 - bowl * 0.65)));
+                                } else {
+                                    var rim = (1.0 - Math.abs(dist - 0.98) / 0.20) * cr.depth;
+                                    r = Math.min(212, r + rim * 24);
+                                    g = Math.min(212, g + rim * 24);
+                                    b = Math.min(212, b + rim * 24);
+                                    bump = Math.min(255, Math.floor(bump + rim * 85));
+                                }
+                            }
+                        }
+                    }
+
+                    aData[idx] = Math.max(0, Math.min(220, r));
+                    aData[idx + 1] = Math.max(0, Math.min(220, g));
+                    aData[idx + 2] = Math.max(0, Math.min(220, b));
+                    aData[idx + 3] = 255;
+
+                    bData[idx] = bump;
+                    bData[idx + 1] = bump;
+                    bData[idx + 2] = bump;
+                    bData[idx + 3] = 255;
+                }
+            }
+
+            aCtx.putImageData(aImg, 0, 0);
+            bCtx.putImageData(bImg, 0, 0);
+
+            var albedoTex = new THREE.CanvasTexture(albedoCanvas);
+            albedoTex.wrapS = THREE.RepeatWrapping;
+            albedoTex.wrapT = THREE.ClampToEdgeWrapping;
+
+            var bumpTex = new THREE.CanvasTexture(bumpCanvas);
+            bumpTex.wrapS = THREE.RepeatWrapping;
+            bumpTex.wrapT = THREE.ClampToEdgeWrapping;
+
+            var cloudTex = null;
+            if (cloudCanvas && cCtx && cImg) {
+                cCtx.putImageData(cImg, 0, 0);
+                cloudTex = new THREE.CanvasTexture(cloudCanvas);
+                cloudTex.wrapS = THREE.RepeatWrapping;
+                cloudTex.wrapT = THREE.ClampToEdgeWrapping;
+            }
+
+            var set = { albedo: albedoTex, bump: bumpTex, clouds: cloudTex };
+            textureCache[key] = set;
+            return set;
+        }
+
+        function getSurfaceTexture(kind, role, seed) {
+            var key = 'surf_v6_' + kind + '_' + role + '_' + (seed || 1);
+            if (textureCache[key]) return textureCache[key];
+
+            var canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            var ctx = canvas.getContext('2d');
+            var rng = seededRandom((seed || 1) + role.charCodeAt(0) * 41);
+
+            function drawRegolithNoise(baseRgb, spread, cratersCount) {
+                var img = ctx.createImageData(512, 512);
+                var d = img.data;
+                for (var y = 0; y < 512; y++) {
+                    for (var x = 0; x < 512; x++) {
+                        var n = fbm2D(x * 0.022, y * 0.022, (seed || 1) + 17, 3);
+                        var micro = (hash2D(x, y, (seed || 1) + 83) - 0.5) * 14;
+                        var delta = (n - 0.5) * spread + micro;
+                        var idx = (y * 512 + x) * 4;
+                        d[idx] = Math.max(40, Math.min(148, baseRgb[0] + delta));
+                        d[idx + 1] = Math.max(40, Math.min(148, baseRgb[1] + delta));
+                        d[idx + 2] = Math.max(40, Math.min(150, baseRgb[2] + delta));
+                        d[idx + 3] = 255;
+                    }
+                }
+                ctx.putImageData(img, 0, 0);
+
+                for (var c = 0; c < cratersCount; c++) {
+                    var cx = rng() * 512, cy = rng() * 512, cr = 8 + rng() * 34;
+                    var grad = ctx.createRadialGradient(cx, cy, cr * 0.15, cx, cy, cr);
+                    grad.addColorStop(0, 'rgba(38, 40, 44, 0.34)');
+                    grad.addColorStop(0.75, 'rgba(54, 56, 60, 0.14)');
+                    grad.addColorStop(0.92, 'rgba(138, 141, 147, 0.18)');
+                    grad.addColorStop(1, 'rgba(90, 92, 96, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            if (kind === 'lunar') {
+                drawRegolithNoise([103, 105, 110], 26, role === 'prop' ? 14 : 42);
+            } else if (kind === 'gas_platform') {
+                ctx.fillStyle = '#5c6672';
+                ctx.fillRect(0, 0, 512, 512);
+                ctx.strokeStyle = 'rgba(182, 196, 208, 0.25)';
+                ctx.lineWidth = 3;
+                for (var g = 0; g <= 512; g += 64) {
+                    ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 512); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(512, g); ctx.stroke();
+                }
+            } else if (kind === 'city' && role === 'facade') {
+                ctx.fillStyle = '#6f7b87';
+                ctx.fillRect(0, 0, 512, 512);
+                for (var row = 0; row < 14; row++) {
+                    var y = 12 + row * 35;
+                    ctx.fillStyle = 'rgba(48, 56, 66, 0.55)';
+                    ctx.fillRect(0, y + 23, 512, 4);
+                    for (var col = 0; col < 8; col++) {
+                        var x = 14 + col * 61;
+                        ctx.fillStyle = rng() > 0.45 ? '#9fb6c4' : '#344152';
+                        ctx.fillRect(x, y, 38, 19);
+                    }
+                }
+            } else if (kind === 'city' && role === 'ground') {
+                drawRegolithNoise([78, 86, 96], 18, 8);
+            } else if (kind === 'ice') {
+                drawRegolithNoise([124, 144, 156], 24, 18);
+            } else if (kind === 'volcanic') {
+                drawRegolithNoise([78, 72, 70], 26, 24);
+            } else if (kind === 'desert') {
+                drawRegolithNoise([142, 122, 96], 24, 16);
+            } else if (kind === 'alien') {
+                drawRegolithNoise([76, 102, 104], 24, 20);
+            } else {
+                drawRegolithNoise([96, 94, 90], 24, 30);
+            }
+
+            var tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(role === 'ground' ? 3 : 1, role === 'ground' ? 3 : 1);
+            if (renderer && renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
+                tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+            }
+            textureCache[key] = tex;
+            return tex;
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. CONTINUOUS UNIVERSE STATE & FREE FLIGHT SPEED REGIMES
+        // ---------------------------------------------------------------------
+        var FREE_SPEED_REGIMES = [
+            { id: 'cruise', label: '1× Crucero', speed: 34, autoBrake: false, tunnel: 0, isInterstellar: false },
+            { id: 'sublight', label: 'Subluz 12×', speed: 190, autoBrake: false, tunnel: 0.14, isInterstellar: false },
+            { id: 'interstellar', label: 'Interestelar (al)', speed: 760, autoBrake: true, tunnel: 0.36, isInterstellar: true },
+            { id: 'warp', label: 'WARP 1000×', speed: 2600, autoBrake: true, tunnel: 0.85, isInterstellar: false }
+        ];
+
+        var universeGroup = null, starLabelsLayer = null;
+        var starSystemNodes = [];
+        var starLabelElements = [];
+        var activeSystemNode = null;
+        var currentStar = STAR_CATALOG[0];
+        var bodyEntries = [];
+        var focusedEntry = null;
+        var focusedMoonEntry = null;
+        var isPaused = false;
+        var simTime = 0;
+
+        var camState = {
+            theta: 0.65, phi: 1.05, radius: 75, targetRadius: 75,
+            target: new THREE.Vector3(0, 0, 0),
+            isDragging: false, lastX: 0, lastY: 0, downX: 0, downY: 0,
+            pinchStartDist: 0, pinchStartRadius: 75
+        };
+
+        var isFreeMode = false;
+        var isSpeedPopoverOpen = false;
+        var freePos = new THREE.Vector3(0, 32, 118);
+        var freeYaw = Math.PI, freePitch = -0.22;
+        var freeKeys = { fwd: false, back: false, left: false, right: false, up: false, down: false, boost: false };
+        var freeSpeedTier = 0;
+        var selectedHeadingStarId = 'trappist-1';
+
+        var isSurfaceMode = false, surfaceGroup = null, surfaceHeights = null;
+        var surfaceIsGasPlatform = false;
+        var surfacePlatformRadius = 14.5;
+        var surfaceClouds = [];
+        var surfacePlayer = {
+            x: 0, z: 0, y: 0, vy: 0, vx: 0, vz: 0,
+            grounded: true, yaw: 0, pitch: 0.14,
+            gravityG: 1.0, diameterKm: 12742, name: 'Tierra', type: 'ocean',
+            rcsAvailable: false, rcsActive: false
+        };
+        var surfaceStickInput = { x: 0, y: 0 };
+        var savedOrbitalSnapshot = null;
+        var savedSceneBackground = null;
+
+        var activeLoreContext = null;
+        var raycaster = new THREE.Raycaster();
+        var pointerNDC = new THREE.Vector2();
+
+        // ---------------------------------------------------------------------
+        // 5. SINGLE-SCENE CONTINUOUS GALACTIC UNIVERSE BUILDER
+        // ---------------------------------------------------------------------
+        function disposeGroupSafe(group) {
+            if (!group) return;
+            group.traverse(function(obj) {
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) {
+                    var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                    mats.forEach(function(m) {
+                        if (m && m.dispose) m.dispose();
+                    });
+                }
+            });
+        }
+
+        function createFresnelHaloMesh(radius, colorHex, opacity) {
+            var geo = new THREE.SphereGeometry(radius * 1.08, 24, 24);
+            var mat = new THREE.ShaderMaterial({
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending,
+                side: THREE.BackSide,
+                uniforms: {
+                    uColor: { value: new THREE.Color(colorHex) },
+                    uOpacity: { value: opacity || 0.22 }
+                },
+                vertexShader: [
+                    'varying vec3 vNormal;',
+                    'varying vec3 vViewDir;',
+                    'void main() {',
+                    '  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);',
+                    '  vNormal = normalize(normalMatrix * normal);',
+                    '  vViewDir = normalize(-mvPos.xyz);',
+                    '  gl_Position = projectionMatrix * mvPos;',
+                    '}'
+                ].join('\n'),
+                fragmentShader: [
+                    'uniform vec3 uColor;',
+                    'uniform float uOpacity;',
+                    'varying vec3 vNormal;',
+                    'varying vec3 vViewDir;',
+                    'void main() {',
+                    '  float rim = pow(clamp(1.0 - abs(dot(vNormal, vViewDir)), 0.0, 1.0), 2.8);',
+                    '  gl_FragColor = vec4(uColor, rim * uOpacity);',
+                    '}'
+                ].join('\n')
+            });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        function buildContinuousUniverse() {
+            if (universeGroup) {
+                scene.remove(universeGroup);
+                disposeGroupSafe(universeGroup);
+            }
+            universeGroup = new THREE.Group();
+            starSystemNodes = [];
+
+            var starsCount = 1600;
+            var starPositions = new Float32Array(starsCount * 3);
+            var rngBg = seededRandom(99991);
+            for (var i = 0; i < starsCount; i++) {
+                var r = 650 + rngBg() * 2400;
+                var th = rngBg() * Math.PI * 2;
+                var ph = Math.acos(2 * rngBg() - 1);
+                starPositions[i * 3] = r * Math.sin(ph) * Math.cos(th);
+                starPositions[i * 3 + 1] = r * Math.cos(ph);
+                starPositions[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+            }
+            var bgGeo = new THREE.BufferGeometry();
+            bgGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+            universeGroup.add(new THREE.Points(bgGeo, new THREE.PointsMaterial({ color: 0xc4cdd6, size: 2.2, sizeAttenuation: true })));
+
+            STAR_CATALOG.forEach(function(starData) {
+                var c = starData.coords || [0, 0, 0];
+                var sysGroup = new THREE.Group();
+                sysGroup.position.set(c[0], c[1], c[2]);
+
+                var starTexSet = getBodyTextureSet(starData.spec, starData.seed, true);
+                var starGeo = new THREE.SphereGeometry(starData.starRadius, 28, 28);
+                var starMat = new THREE.MeshBasicMaterial({ map: starTexSet.albedo });
+                var starMesh = new THREE.Mesh(starGeo, starMat);
+                starMesh.userData = { isStar: true, starData: starData };
+                sysGroup.add(starMesh);
+
+                var beaconGeo = new THREE.RingGeometry(starData.starRadius * 1.45, starData.starRadius * 1.72, 32);
+                var beaconMat = new THREE.MeshBasicMaterial({
+                    color: starData.starColor,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.24
+                });
+                var beacon = new THREE.Mesh(beaconGeo, beaconMat);
+                beacon.rotation.x = Math.PI / 2;
+                sysGroup.add(beacon);
+
+                var rng = seededRandom(starData.seed + 77);
+                if (starData.isSolBase) {
+                    var beltCount = 260;
+                    var beltGeo = new THREE.DodecahedronGeometry(0.32, 0);
+                    var beltMat = new THREE.MeshStandardMaterial({ color: 0x76787e, roughness: 0.96, metalness: 0.02 });
+                    var beltMesh = new THREE.InstancedMesh(beltGeo, beltMat, beltCount);
+                    var dummy = new THREE.Object3D();
+                    for (var b = 0; b < beltCount; b++) {
+                        var ang = rng() * Math.PI * 2;
+                        var rad = 55 + rng() * 7;
+                        dummy.position.set(Math.cos(ang) * rad, (rng() - 0.5) * 3.5, Math.sin(ang) * rad);
+                        dummy.rotation.set(rng() * 3, rng() * 3, rng() * 3);
+                        var sc = 0.4 + rng() * 1.5;
+                        dummy.scale.set(sc, sc * 0.8, sc);
+                        dummy.updateMatrix();
+                        beltMesh.setMatrixAt(b, dummy.matrix);
+                    }
+                    beltMesh.instanceMatrix.needsUpdate = true;
+                    sysGroup.add(beltMesh);
+                }
+
+                var sysBodyEntries = [];
+                (starData.planets || []).forEach(function(pData, idx) {
+                    var orbitPts = [];
+                    for (var s = 0; s <= 64; s++) {
+                        var a = (s / 64) * Math.PI * 2;
+                        orbitPts.push(new THREE.Vector3(Math.cos(a) * pData.dist, 0, Math.sin(a) * pData.dist));
+                    }
+                    var orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPts);
+                    var orbitMat = new THREE.LineBasicMaterial({
+                        color: pData.isDwarf ? 0x5c6b7d : 0x3b495e,
+                        transparent: true,
+                        opacity: pData.isDwarf ? 0.30 : 0.48
+                    });
+                    sysGroup.add(new THREE.Line(orbitGeo, orbitMat));
+
+                    var pivot = new THREE.Group();
+                    pivot.rotation.y = (idx * 1.15) % (Math.PI * 2);
+
+                    var texSet = getBodyTextureSet(pData.type, pData.seed, false);
+                    var geo = new THREE.SphereGeometry(pData.radius, pData.isDwarf ? 20 : 32, pData.isDwarf ? 20 : 32);
+                    var roughnessVal = pData.type === 'ocean' ? 0.72 : (pData.type === 'ice' ? 0.78 : 0.94);
+                    var bumpScaleVal = pData.type === 'gas' ? 0.04 : (pData.radius * 0.055);
+                    var mat = new THREE.MeshStandardMaterial({
+                        map: texSet.albedo,
+                        bumpMap: texSet.bump,
+                        bumpScale: bumpScaleVal,
+                        roughness: roughnessVal,
+                        metalness: 0.02
+                    });
+                    var mesh = new THREE.Mesh(geo, mat);
+                    mesh.position.set(pData.dist, 0, 0);
+                    pivot.add(mesh);
+
+                    var cloudMesh = null;
+                    if (texSet.clouds) {
+                        var cloudGeo = new THREE.SphereGeometry(pData.radius * 1.024, 24, 24);
+                        var cloudMat = new THREE.MeshStandardMaterial({
+                            map: texSet.clouds,
+                            transparent: true,
+                            opacity: pData.type === 'gas' ? 0.45 : 0.78,
+                            roughness: 0.96,
+                            metalness: 0.0,
+                            depthWrite: false
+                        });
+                        cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+                        mesh.add(cloudMesh);
+                    }
+
+                    if (pData.hasAtmosphere) {
+                        var haloColor = pData.type === 'ocean' ? 0x6db3e8 : (pData.type === 'alien' ? 0x73d4c2 : 0xd4b895);
+                        mesh.add(createFresnelHaloMesh(pData.radius, haloColor, 0.24));
+                    }
+
+                    if (pData.ring) {
+                        var ringGeo = new THREE.RingGeometry(pData.ring.inner, pData.ring.outer, 48);
+                        var ringMat = new THREE.MeshBasicMaterial({
+                            color: pData.ring.color || 0xb5a88d,
+                            side: THREE.DoubleSide,
+                            transparent: true,
+                            opacity: 0.38
+                        });
+                        var ringMesh = new THREE.Mesh(ringGeo, ringMat);
+                        ringMesh.rotation.x = Math.PI / 2.25;
+                        mesh.add(ringMesh);
+                    }
+
+                    if (pData.hasAurora) {
+                        var auroraGeo = new THREE.SphereGeometry(pData.radius * 1.07, 18, 18);
+                        var auroraMat = new THREE.MeshBasicMaterial({
+                            color: 0x84b8aa,
+                            wireframe: true,
+                            transparent: true,
+                            opacity: 0.07
+                        });
+                        mesh.add(new THREE.Mesh(auroraGeo, auroraMat));
+                    }
+
+                    var moonEntries = [];
+                    (pData.moons || []).forEach(function(mData, mIdx) {
+                        var mPivot = new THREE.Group();
+                        mPivot.position.copy(mesh.position);
+                        mPivot.rotation.y = mIdx * 2.1;
+                        var mDist = mData.name === 'Luna' ? Math.max(mData.dist, pData.radius * 3.1) : mData.dist;
+                        var mTexSet = getBodyTextureSet(mData.type, mData.seed, false);
+                        var mGeo = new THREE.SphereGeometry(mData.radius, 16, 16);
+                        var mMat = new THREE.MeshStandardMaterial({
+                            map: mTexSet.albedo,
+                            bumpMap: mTexSet.bump,
+                            bumpScale: mData.radius * 0.06,
+                            roughness: 0.96,
+                            metalness: 0.01
+                        });
+                        var mMesh = new THREE.Mesh(mGeo, mMat);
+                        mMesh.position.set(mDist, 0, 0);
+                        mPivot.add(mMesh);
+                        pivot.add(mPivot);
+                        moonEntries.push({ data: mData, mesh: mMesh, pivot: mPivot, parentData: pData });
+                    });
+
+                    var entry = { data: pData, mesh: mesh, cloudMesh: cloudMesh, pivot: pivot, moons: moonEntries, starData: starData };
+                    mesh.userData = { entry: entry, starData: starData };
+                    moonEntries.forEach(function(me) { me.mesh.userData = { moonEntry: me, parentEntry: entry, starData: starData }; });
+                    sysBodyEntries.push(entry);
+                    sysGroup.add(pivot);
+                });
+
+                universeGroup.add(sysGroup);
+                starSystemNodes.push({
+                    data: starData,
+                    group: sysGroup,
+                    starMesh: starMesh,
+                    bodyEntries: sysBodyEntries,
+                    center: new THREE.Vector3(c[0], c[1], c[2])
+                });
+            });
+
+            scene.add(universeGroup);
+            setActiveSystemNode(starSystemNodes[0], true);
+            buildStarList();
+            buildFreeDistantSystemsTray();
+        }
+
+        function setActiveSystemNode(node, focusDefaultBody) {
+            if (!node) return;
+            var changed = activeSystemNode !== node;
+            activeSystemNode = node;
+            currentStar = node.data;
+            bodyEntries = node.bodyEntries;
+
+            setTextSafe('star-name', currentStar.name);
+            setTextSafe('star-meta', currentStar.spec + ' • ' + currentStar.distanceLy.toFixed(1) + ' al');
+            var dot = document.getElementById('star-dot');
+            if (dot) dot.style.backgroundColor = '#' + currentStar.starColor.toString(16).padStart(6, '0');
+
+            if (changed) {
+                buildBottomDock();
+                buildStarList();
+                buildFreeDistantSystemsTray();
+            }
+
+            if (focusDefaultBody) {
+                var defaultEntry = bodyEntries.find(function(e) { return e.data.isHome; }) || bodyEntries[0];
+                if (defaultEntry) focusBody(defaultEntry, null, false);
+            }
+        }
+
+        function updateClosestSystemToCamera() {
+            if (!camera || starSystemNodes.length === 0 || isSurfaceMode) return;
+            var refPos = isFreeMode ? freePos : camera.position;
+            var bestNode = starSystemNodes[0];
+            var bestDistSq = refPos.distanceToSquared(bestNode.center);
+            for (var i = 1; i < starSystemNodes.length; i++) {
+                var dSq = refPos.distanceToSquared(starSystemNodes[i].center);
+                if (dSq < bestDistSq) {
+                    bestDistSq = dSq;
+                    bestNode = starSystemNodes[i];
+                }
+            }
+            if (bestNode !== activeSystemNode) {
+                setActiveSystemNode(bestNode, false);
+                if (isFreeMode) {
+                    showToast('Entrando en el sistema ' + bestNode.data.name + ' (' + bestNode.data.distanceLy.toFixed(1) + ' al)');
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. UI: DOCK, STARS, TELEMETRY & LORE
+        // ---------------------------------------------------------------------
+        function buildBottomDock() {
+            var dock = document.getElementById('bottom-dock');
+            if (!dock) return;
+            dock.innerHTML = '';
+
+            var starBtn = document.createElement('button');
+            starBtn.type = 'button';
+            starBtn.className = 'body-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-200 bg-amber-500/15 border border-amber-400/30';
+            starBtn.textContent = '★ ' + currentStar.name;
+            starBtn.addEventListener('click', function() { focusStar(false); });
+            dock.appendChild(starBtn);
+
+            bodyEntries.forEach(function(entry) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                var isActive = focusedEntry === entry && !focusedMoonEntry;
+                btn.className = 'body-chip shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium transition border ' +
+                    (isActive ? 'bg-sky-500/25 text-white border-sky-300/50' : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10');
+                btn.textContent = (entry.data.isDwarf ? '⬟ ' : '● ') + entry.data.name;
+                btn.addEventListener('click', function() {
+                    if (isSurfaceMode) exitSurfaceMode();
+                    focusBody(entry, null, false);
+                });
+                dock.appendChild(btn);
+
+                entry.moons.forEach(function(me) {
+                    var mBtn = document.createElement('button');
+                    mBtn.type = 'button';
+                    var mActive = focusedMoonEntry === me;
+                    mBtn.className = 'body-chip shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] transition border ' +
+                        (mActive ? 'bg-indigo-500/30 text-white border-indigo-300/50' : 'bg-slate-900/60 text-slate-400 border-slate-700/60 hover:text-slate-200');
+                    mBtn.textContent = '☾ ' + me.data.name;
+                    mBtn.addEventListener('click', function() {
+                        if (isSurfaceMode) exitSurfaceMode();
+                        focusBody(entry, me, false);
+                    });
+                    dock.appendChild(mBtn);
+                });
+            });
+        }
+
+        function buildStarList() {
+            var list = document.getElementById('star-list');
+            if (!list) return;
+            list.innerHTML = '';
+            STAR_CATALOG.forEach(function(star) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                var active = star.id === currentStar.id;
+                var pCount = (star.planets || []).length;
+                btn.className = 'w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between transition ' +
+                    (active ? 'bg-sky-500/20 text-white border border-sky-400/35' : 'hover:bg-white/10 text-slate-300');
+                btn.innerHTML = '<span>' + (star.isAnomaly ? '◈ ' : '★ ') + star.name + ' <span class="text-[10px] text-slate-400">(' + pCount + 'p)</span></span><span class="font-mono text-[10px] text-slate-400">' + star.distanceLy.toFixed(1) + ' al</span>';
+                btn.addEventListener('click', function() {
+                    document.getElementById('hud-stars').classList.add('hud-hidden');
+                    setHeadingToStar(star, true);
+                });
+                list.appendChild(btn);
+            });
+        }
+
+        function buildFreeDistantSystemsTray() {
+            var list = document.getElementById('free-distant-systems-list');
+            if (!list) return;
+            list.innerHTML = '';
+
+            STAR_CATALOG.forEach(function(star) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                var isSelected = star.id === selectedHeadingStarId;
+                var isSol = star.id === 'sol';
+                btn.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-mono border transition ' +
+                    (isSelected
+                        ? 'bg-sky-500/30 text-white border-sky-300/60'
+                        : isSol
+                            ? 'bg-amber-500/15 text-amber-200 border-amber-400/35 hover:bg-amber-500/25'
+                            : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/15');
+                btn.textContent = (isSol ? '★ Sol' : star.name) + ' (' + star.distanceLy.toFixed(1) + ')';
+                btn.addEventListener('click', function() {
+                    setHeadingToStar(star, true);
+                });
+                list.appendChild(btn);
+            });
+        }
+
+        function focusStar(openLore) {
+            focusedEntry = null;
+            focusedMoonEntry = null;
+            isFreeMode = false;
+            setSpeedPopoverOpen(false);
+            document.getElementById('free-flight-hud').classList.add('hidden');
+            document.getElementById('free-warp-tunnel').style.opacity = '0';
+            camState.target.copy(activeSystemNode ? activeSystemNode.center : new THREE.Vector3(0, 0, 0));
+            camState.targetRadius = currentStar.starRadius * 4.2;
+
+            activeLoreContext = {
+                isStar: true,
+                category: currentStar.isAnomaly ? 'ANOMALÍA ESTELAR' : 'ESTRELLA',
+                name: currentStar.name,
+                subtitle: currentStar.spec + ' • ' + currentStar.distanceLy.toFixed(1) + ' años luz',
+                summary: 'Sistema con ' + (currentStar.planets || []).length + ' cuerpos catalogados.',
+                body: currentStar.lore,
+                moons: []
+            };
+            updateTelemetryUI();
+            buildBottomDock();
+            if (openLore) openLoreDrawer();
+        }
+
+        function focusBody(entry, moonEntry, openLore) {
+            focusedEntry = entry;
+            focusedMoonEntry = moonEntry || null;
+            isFreeMode = false;
+            setSpeedPopoverOpen(false);
+            document.getElementById('free-flight-hud').classList.add('hidden');
+            document.getElementById('free-warp-tunnel').style.opacity = '0';
+
+            var targetData = moonEntry ? moonEntry.data : entry.data;
+            camState.targetRadius = Math.max(4.5, targetData.radius * 4.5);
+
+            activeLoreContext = {
+                isStar: false,
+                category: moonEntry ? 'SATÉLITE NATURAL' : (entry.data.isDwarf ? 'PLANETA ENANO' : (entry.data.type === 'gas' ? 'GIGANTE GASEOSO' : 'PLANETA PBR')),
+                name: targetData.name,
+                subtitle: (moonEntry ? 'Luna de ' + entry.data.name : 'Sistema ' + currentStar.name) + ' • ' + targetData.gravity,
+                summary: 'Diámetro: ' + (targetData.diameterKm || 12742).toLocaleString() + ' km • Temp: ' + targetData.temp,
+                body: targetData.lore,
+                moons: moonEntry ? [] : (entry.moons || [])
+            };
+            document.getElementById('hud-info').classList.remove('hud-hidden');
+            updateTelemetryUI();
+            buildBottomDock();
+            if (openLore) openLoreDrawer();
+        }
+
+        function updateTelemetryUI() {
+            if (!activeLoreContext) return;
+            setTextSafe('info-badge', activeLoreContext.category);
+            setTextSafe('info-name', activeLoreContext.name);
+            setTextSafe('info-sub', activeLoreContext.subtitle);
+            setTextSafe('info-lore-preview', activeLoreContext.body);
+
+            var enterBtn = document.getElementById('btn-enter-surface');
+            if (enterBtn) {
+                if (activeLoreContext.isStar) {
+                    enterBtn.classList.add('hidden');
+                } else {
+                    enterBtn.classList.remove('hidden');
+                    var isGas = !focusedMoonEntry && focusedEntry && focusedEntry.data.type === 'gas';
+                    enterBtn.textContent = isGas ? 'Plataforma' : 'Bajar';
+                }
+            }
+
+            if (focusedMoonEntry) {
+                setTextSafe('info-dist', '384,400 km ref');
+                setTextSafe('info-temp', focusedMoonEntry.data.temp);
+                setTextSafe('info-radius', Math.round((focusedMoonEntry.data.diameterKm || 3474) * 0.5).toLocaleString() + ' km');
+                setTextSafe('info-gravity', focusedMoonEntry.data.gravity);
+            } else if (focusedEntry) {
+                setTextSafe('info-dist', (focusedEntry.data.dist * 4.6).toFixed(1) + 'M km');
+                setTextSafe('info-temp', focusedEntry.data.temp);
+                setTextSafe('info-radius', Math.round((focusedEntry.data.diameterKm || 12742) * 0.5).toLocaleString() + ' km');
+                setTextSafe('info-gravity', focusedEntry.data.gravity);
+            } else {
+                setTextSafe('info-dist', currentStar.distanceLy.toFixed(1) + ' al');
+                setTextSafe('info-temp', '5,500 K');
+                setTextSafe('info-radius', Math.round((currentStar.diameterKm || 1392700) * 0.5).toLocaleString() + ' km');
+                setTextSafe('info-gravity', '27.9 g');
+            }
+        }
+
+        function openLoreDrawer() {
+            if (!activeLoreContext) return;
+            setTextSafe('lore-category', activeLoreContext.category);
+            setTextSafe('lore-title', activeLoreContext.name);
+            setTextSafe('lore-subtitle', activeLoreContext.subtitle);
+            setTextSafe('lore-summary', activeLoreContext.summary);
+            setTextSafe('lore-body', activeLoreContext.body);
+
+            var moonsBox = document.getElementById('lore-moons-box');
+            var moonsList = document.getElementById('lore-moons-list');
+            moonsList.innerHTML = '';
+            if (activeLoreContext.moons && activeLoreContext.moons.length > 0) {
+                moonsBox.classList.remove('hidden');
+                activeLoreContext.moons.forEach(function(me) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-200 border border-emerald-400/30 text-[11px]';
+                    b.textContent = '☾ ' + me.data.name;
+                    b.addEventListener('click', function() { focusBody(focusedEntry, me, true); });
+                    moonsList.appendChild(b);
+                });
+            } else {
+                moonsBox.classList.add('hidden');
+            }
+            document.getElementById('lore-drawer').classList.remove('hud-hidden');
+        }
+
+        // ---------------------------------------------------------------------
+        // 7. PROJECTED HORIZON MARKERS FOR ALL 13 CONTINUOUS SYSTEMS
+        // ---------------------------------------------------------------------
+        function initStarLabels() {
+            starLabelsLayer = document.getElementById('star-labels-layer');
+            starLabelsLayer.innerHTML = '';
+            starLabelElements = [];
+
+            STAR_CATALOG.forEach(function(star) {
+                var chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'star-label-chip' + (star.isAnomaly ? ' anomaly' : '');
+                chip.textContent = (star.isAnomaly ? '◈ ' : '★ ') + star.name + ' • ' + star.distanceLy.toFixed(1) + ' al';
+                chip.addEventListener('click', function() {
+                    if (isSurfaceMode) exitSurfaceMode();
+                    setHeadingToStar(star, true);
+                });
+                starLabelsLayer.appendChild(chip);
+                starLabelElements.push({ star: star, el: chip });
+            });
+        }
+
+        var tmpProjVec = new THREE.Vector3();
+        function updateStarLabels() {
+            if (!camera || isSurfaceMode) {
+                starLabelElements.forEach(function(item) { item.el.style.opacity = '0'; });
+                return;
+            }
+            var w = window.innerWidth, h = window.innerHeight;
+            var isLandscapeCompact = w > h && h <= 540;
+            var centerDistThreshold = isLandscapeCompact ? 0.24 : 0.14;
+
+            starLabelElements.forEach(function(item) {
+                var c = item.star.coords || [0, 0, 0];
+                tmpProjVec.set(c[0], c[1] + item.star.starRadius * 1.6, c[2]);
+                tmpProjVec.project(camera);
+
+                if (tmpProjVec.z > 1 || tmpProjVec.x < -1.12 || tmpProjVec.x > 1.12 || tmpProjVec.y < -1.12 || tmpProjVec.y > 1.12) {
+                    item.el.style.opacity = '0';
+                    return;
+                }
+
+                var sx = (tmpProjVec.x * 0.5 + 0.5) * w;
+                var sy = (-tmpProjVec.y * 0.5 + 0.5) * h;
+                var isCurrent = item.star.id === currentStar.id;
+                var distFromCenter = Math.hypot(tmpProjVec.x, tmpProjVec.y);
+
+                item.el.classList.toggle('active-system', isCurrent);
+                if (!isCurrent && distFromCenter < centerDistThreshold) {
+                    item.el.style.opacity = '0.16';
+                } else {
+                    item.el.style.opacity = isLandscapeCompact ? '0.72' : '0.90';
+                }
+                item.el.style.left = sx.toFixed(1) + 'px';
+                item.el.style.top = sy.toFixed(1) + 'px';
+            });
+        }
+
+        // ---------------------------------------------------------------------
+        // 8. FREE MODE, CONTINUOUS HEADING (NO TELEPORT) & AUTO-BRAKE
+        // ---------------------------------------------------------------------
+        function setSpeedPopoverOpen(open) {
+            isSpeedPopoverOpen = !!open;
+            var pop = document.getElementById('free-speed-popover');
+            var btn = document.getElementById('btn-speed-menu');
+            if (pop) pop.classList.toggle('hidden', !isSpeedPopoverOpen);
+            if (btn) btn.setAttribute('aria-expanded', isSpeedPopoverOpen ? 'true' : 'false');
+        }
+
+        function getNextStarTarget() {
+            var curIdx = STAR_CATALOG.findIndex(function(s) { return s.id === currentStar.id; });
+            var nextIdx = (curIdx + 1) % STAR_CATALOG.length;
+            return STAR_CATALOG[nextIdx];
+        }
+
+        function setHeadingToStar(starData, engageInterstellar) {
+            if (!starData) return;
+            selectedHeadingStarId = starData.id;
+            if (!isFreeMode) enterFreeMode();
+
+            var node = starSystemNodes.find(function(n) { return n.data.id === starData.id; });
+            if (node) {
+                var dir = node.center.clone().sub(freePos);
+                if (dir.lengthSq() > 0.01) {
+                    dir.normalize();
+                    freeYaw = Math.atan2(dir.x, dir.z);
+                    freePitch = Math.asin(Math.max(-0.92, Math.min(0.92, dir.y)));
+                }
+            }
+            if (engageInterstellar && starData.id !== currentStar.id && freeSpeedTier < 2) {
+                freeSpeedTier = 2;
+            }
+            buildFreeDistantSystemsTray();
+            updateFreeSpeedUI();
+            showToast('Rumbo continuo → ' + starData.name + ' (' + starData.distanceLy.toFixed(1) + ' al)');
+        }
+
+        function setFreeSpeedTier(tierIdx, silent) {
+            freeSpeedTier = Math.max(0, Math.min(FREE_SPEED_REGIMES.length - 1, tierIdx));
+            var regime = FREE_SPEED_REGIMES[freeSpeedTier];
+            if (regime.isInterstellar) {
+                var target = STAR_CATALOG.find(function(s) { return s.id === selectedHeadingStarId; }) || getNextStarTarget();
+                setHeadingToStar(target, false);
+            }
+            updateFreeSpeedUI();
+            if (!silent) showToast('Velocidad: ' + regime.label);
+        }
+
+        function alignFreeToOrbitalPlane() {
+            var center = activeSystemNode ? activeSystemNode.center : new THREE.Vector3(0, 0, 0);
+            freePos.set(center.x, center.y + 42, center.z + 135);
+            freeYaw = Math.PI;
+            freePitch = -0.28;
+            showToast('Alineado con el plano orbital de ' + currentStar.name);
+        }
+
+        function anchorFreeToSolarSystem() {
+            selectedHeadingStarId = 'sol';
+            var solNode = starSystemNodes[0];
+            var solCenter = solNode ? solNode.center : new THREE.Vector3(0, 0, 0);
+            var dist = freePos.distanceTo(solCenter);
+            var dir = solCenter.clone().sub(freePos);
+            if (dir.lengthSq() > 0.01) {
+                dir.normalize();
+                freeYaw = Math.atan2(dir.x, dir.z);
+                freePitch = Math.asin(Math.max(-0.92, Math.min(0.92, dir.y)));
+            }
+            if (dist > 320 && freeSpeedTier < 2) {
+                freeSpeedTier = 2;
+            }
+            buildFreeDistantSystemsTray();
+            updateFreeSpeedUI();
+            showToast('Rumbo fijado a Sol (0.0 al) • ' + (dist * 0.025).toFixed(1) + ' al');
+        }
+
+        function updateFreeSpeedUI() {
+            var regime = FREE_SPEED_REGIMES[freeSpeedTier] || FREE_SPEED_REGIMES[0];
+            var labelEl = document.getElementById('free-speed-label');
+            var nextBtn = document.getElementById('btn-free-next-star');
+            var brakeText = document.getElementById('free-autobreak-text');
+            var tunnel = document.getElementById('free-warp-tunnel');
+
+            if (labelEl) labelEl.textContent = regime.label;
+
+            document.querySelectorAll('.free-speed-option').forEach(function(opt) {
+                var idx = parseInt(opt.dataset.speedTier, 10);
+                var active = idx === freeSpeedTier;
+                opt.className = 'free-speed-option w-full px-2.5 py-1.5 rounded-xl text-[11px] font-mono flex items-center justify-between border transition ' +
+                    (active
+                        ? 'bg-sky-500/30 text-white border-sky-300/60'
+                        : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10');
+            });
+
+            if (brakeText) {
+                brakeText.textContent = regime.autoBrake ? 'Auto-freno: Activo' : 'Auto-freno: Inactivo';
+            }
+
+            if (nextBtn) {
+                if (regime.isInterstellar) {
+                    var target = STAR_CATALOG.find(function(s) { return s.id === selectedHeadingStarId; }) || getNextStarTarget();
+                    nextBtn.textContent = 'Rumbo: ' + target.name + ' (' + target.distanceLy.toFixed(1) + ' al)';
+                    nextBtn.classList.remove('hidden');
+                } else {
+                    nextBtn.classList.add('hidden');
+                }
+            }
+            if (tunnel && isFreeMode) {
+                tunnel.style.opacity = String(regime.tunnel);
+            }
+        }
+
+        function enterFreeMode() {
+            if (isSurfaceMode) exitSurfaceMode();
+            isFreeMode = true;
+            setSpeedPopoverOpen(false);
+            camera.getWorldPosition(freePos);
+            var dir = new THREE.Vector3();
+            camera.getWorldDirection(dir);
+            freeYaw = Math.atan2(dir.x, dir.z);
+            freePitch = Math.asin(Math.max(-0.95, Math.min(0.95, dir.y)));
+            document.getElementById('free-flight-hud').classList.remove('hidden');
+            buildFreeDistantSystemsTray();
+            updateFreeSpeedUI();
+            showToast('FREE continuo • Sin teletransporte');
+        }
+
+        function handleFreeTapPick(clientX, clientY) {
+            if (!camera || !universeGroup) return;
+            pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+            pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(pointerNDC, camera);
+
+            var targets = [];
+            starSystemNodes.forEach(function(node) {
+                targets.push(node.starMesh);
+                node.bodyEntries.forEach(function(e) {
+                    targets.push(e.mesh);
+                    e.moons.forEach(function(m) { targets.push(m.mesh); });
+                });
+            });
+
+            var hits = raycaster.intersectObjects(targets, false);
+            if (hits.length > 0) {
+                var hit = hits[0].object;
+                var hitStar = hit.userData && hit.userData.starData;
+                if (hitStar) {
+                    var node = starSystemNodes.find(function(n) { return n.data.id === hitStar.id; });
+                    if (node) setActiveSystemNode(node, false);
+                }
+                if (hit.userData && hit.userData.isStar) focusStar(true);
+                else if (hit.userData && hit.userData.moonEntry) focusBody(hit.userData.parentEntry, hit.userData.moonEntry, true);
+                else if (hit.userData && hit.userData.entry) focusBody(hit.userData.entry, null, true);
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 9. SURFACE 30x30 MODE (BIOMES, GAS PLATFORM, RCS <90KM & SWEPT COLLISION)
+        // ---------------------------------------------------------------------
+        function getSurfaceBiomeSpec(ctx) {
+            if (!ctx) {
+                return { label: 'Rocas Muertas', sky: 0x62666d, fog: 0x6c7078, hemiSky: 0x9aa0a8, hemiGround: 0x45484d, sun: 0xcbd0d6, kind: 'lunar', hemiI: 0.72, sunI: 0.78 };
+            }
+            var t = ctx.type || 'lunar';
+            if (t === 'gas') {
+                return { label: 'Plataforma Gas', sky: 0x8d8376, fog: 0x998e80, hemiSky: 0xc4b8a8, hemiGround: 0x4e4842, sun: 0xd9cfc2, kind: 'gas_platform', hemiI: 0.78, sunI: 0.76 };
+            }
+            if (ctx.isHome) {
+                return { label: 'Ciudad', sky: 0x7c98b0, fog: 0x8da6bc, hemiSky: 0xb8cad9, hemiGround: 0x48525e, sun: 0xd6dfe8, kind: 'city', hemiI: 0.85, sunI: 0.82 };
+            }
+            if (t === 'lunar') return { label: 'Rocas Muertas', sky: 0x60646b, fog: 0x696d75, hemiSky: 0x969ca4, hemiGround: 0x42454a, sun: 0xc7ccd2, kind: 'lunar', hemiI: 0.68, sunI: 0.74 };
+            if (t === 'ice') return { label: 'Hielo', sky: 0x889eab, fog: 0x96aab8, hemiSky: 0xbcccd6, hemiGround: 0x4e616e, sun: 0xd2dce2, kind: 'ice', hemiI: 0.82, sunI: 0.76 };
+            if (t === 'volcanic') return { label: 'Volcánico', sky: 0x755d54, fog: 0x6b564e, hemiSky: 0xa18c84, hemiGround: 0x3b3533, sun: 0xc9bdb7, kind: 'volcanic', hemiI: 0.74, sunI: 0.76 };
+            if (t === 'desert') return { label: 'Desierto', sky: 0x9e8d77, fog: 0xab9b86, hemiSky: 0xc7b9a5, hemiGround: 0x635544, sun: 0xd9d0c3, kind: 'desert', hemiI: 0.82, sunI: 0.78 };
+            if (t === 'ocean') return { label: 'Archipiélago', sky: 0x7894a1, fog: 0x89a3b0, hemiSky: 0xb4c7d1, hemiGround: 0x445a61, sun: 0xcfd9de, kind: 'ocean', hemiI: 0.82, sunI: 0.78 };
+            if (t === 'alien') return { label: 'Anómalo', sky: 0x648282, fog: 0x5c7576, hemiSky: 0x96b0b0, hemiGround: 0x33404d, sun: 0xbccbc9, kind: 'alien', hemiI: 0.78, sunI: 0.74 };
+            return { label: 'Rocas Muertas', sky: 0x6b6a68, fog: 0x757472, hemiSky: 0x9e9d9b, hemiGround: 0x4a4846, sun: 0xc9c7c3, kind: 'rock', hemiI: 0.72, sunI: 0.76 };
+        }
+
+        function sampleSurfaceHeight(x, z) {
+            if (surfaceIsGasPlatform) {
+                var r = Math.hypot(x, z);
+                return r <= surfacePlatformRadius ? 0 : -120;
+            }
+            if (!surfaceHeights) return 0;
+            var gx = Math.max(0, Math.min(29, Math.round(x + 15)));
+            var gz = Math.max(0, Math.min(29, Math.round(z + 15)));
+            return surfaceHeights[gz * 30 + gx];
+        }
+
+        function triggerSurfaceJump() {
+            if (!isSurfaceMode || !surfacePlayer.grounded) return;
+            var phys = getEffectiveJumpPhysics(
+                surfacePlayer.gravityG,
+                surfaceIsGasPlatform,
+                surfacePlayer.diameterKm,
+                surfacePlayer.name,
+                surfacePlayer.type
+            );
+            surfacePlayer.vy = phys.jumpVelocity;
+            surfacePlayer.grounded = false;
+            surfacePlayer.y += 0.04;
+        }
+
+        function triggerRcsLateralTrim() {
+            if (!isSurfaceMode || !surfacePlayer.rcsAvailable) return;
+            var rx = Math.cos(surfacePlayer.yaw);
+            var rz = -Math.sin(surfacePlayer.yaw);
+            surfacePlayer.vx += rx * 2.4;
+            surfacePlayer.vz += rz * 2.4;
+            showToast('RCS: pulso lateral de estabilización');
+        }
+
+        function buildGasFloatingPlatform(spec, seed) {
+            var rng = seededRandom((seed || 16) + 505);
+            var deckTex = getSurfaceTexture('gas_platform', 'ground', seed);
+            deckTex.repeat.set(4, 4);
+
+            var deckGeo = new THREE.CylinderGeometry(surfacePlatformRadius, surfacePlatformRadius * 0.72, 1.4, 36);
+            var deckMat = new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.78, metalness: 0.25 });
+            var deck = new THREE.Mesh(deckGeo, deckMat);
+            deck.position.set(0, -0.7, 0);
+            surfaceGroup.add(deck);
+
+            var ringGeo = new THREE.TorusGeometry(surfacePlatformRadius, 0.14, 10, 48);
+            var ringMat = new THREE.MeshStandardMaterial({ color: 0x9aa8b4, roughness: 0.45, metalness: 0.5 });
+            var ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.set(0, 1.05, 0);
+            surfaceGroup.add(ring);
+
+            var postGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.1, 8);
+            var postMat = new THREE.MeshStandardMaterial({ color: 0x728290, roughness: 0.6, metalness: 0.4 });
+            for (var p = 0; p < 18; p++) {
+                var a = (p / 18) * Math.PI * 2;
+                var post = new THREE.Mesh(postGeo, postMat);
+                post.position.set(Math.cos(a) * surfacePlatformRadius, 0.55, Math.sin(a) * surfacePlatformRadius);
+                surfaceGroup.add(post);
+            }
+
+            var cloudGeo = new THREE.DodecahedronGeometry(4.2, 1);
+            var cloudMat = new THREE.MeshStandardMaterial({
+                color: spec.fog, roughness: 1.0, metalness: 0.0, transparent: true, opacity: 0.62
+            });
+            for (var c = 0; c < 28; c++) {
+                var ang = rng() * Math.PI * 2;
+                var dist = 16 + rng() * 48;
+                var cMesh = new THREE.Mesh(cloudGeo, cloudMat);
+                var yOff = -8 - rng() * 24;
+                cMesh.position.set(Math.cos(ang) * dist, yOff, Math.sin(ang) * dist);
+                var sx = 1.4 + rng() * 2.2;
+                cMesh.scale.set(sx, 0.42 + rng() * 0.35, sx);
+                surfaceGroup.add(cMesh);
+                surfaceClouds.push({ mesh: cMesh, speed: (0.2 + rng() * 0.5) * (rng() > 0.5 ? 1 : -1), baseY: yOff });
+            }
+        }
+
+        function enterSurfaceMode() {
+            if (isSurfaceMode || !renderer || !scene) return;
+
+            if (!focusedEntry && !focusedMoonEntry) {
+                showToast('Daño térmico extremo: no es posible bajar a la superficie de ' + currentStar.name);
+                return;
+            }
+
+            var targetData = focusedMoonEntry ? focusedMoonEntry.data : focusedEntry.data;
+            var gravG = parseGravityG(targetData.gravity, 1.0);
+            var diameterKm = targetData.diameterKm || 12742;
+            var isGas = !!(targetData && targetData.type === 'gas' && !focusedMoonEntry);
+            var rcsAvailable = diameterKm < 90;
+
+            var ctx = {
+                name: activeLoreContext ? activeLoreContext.name : currentStar.name,
+                type: targetData ? targetData.type : 'lunar',
+                isHome: !!(focusedEntry && focusedEntry.data.isHome && !focusedMoonEntry),
+                seed: targetData ? targetData.seed : currentStar.seed,
+                gravityG: gravG,
+                diameterKm: diameterKm
+            };
+
+            savedOrbitalSnapshot = {
+                isFreeMode: isFreeMode,
+                theta: camState.theta, phi: camState.phi,
+                radius: camState.radius, targetRadius: camState.targetRadius,
+                target: camState.target.clone()
+            };
+            savedSceneBackground = scene.background ? scene.background.clone() : new THREE.Color(0x0b0f17);
+
+            isSurfaceMode = true;
+            surfaceIsGasPlatform = isGas;
+            surfaceClouds = [];
+            isFreeMode = false;
+            setSpeedPopoverOpen(false);
+            document.getElementById('free-warp-tunnel').style.opacity = '0';
+            surfacePlayer.x = 0; surfacePlayer.z = 0; surfacePlayer.y = 0;
+            surfacePlayer.vy = 0; surfacePlayer.vx = 0; surfacePlayer.vz = 0;
+            surfacePlayer.grounded = true; surfacePlayer.yaw = 0; surfacePlayer.pitch = 0.14;
+            surfacePlayer.gravityG = gravG;
+            surfacePlayer.diameterKm = diameterKm;
+            surfacePlayer.name = ctx.name;
+            surfacePlayer.type = ctx.type;
+            surfacePlayer.rcsAvailable = rcsAvailable;
+            surfacePlayer.rcsActive = false;
+            surfaceStickInput = { x: 0, y: 0 };
+
+            document.getElementById('rcs-controls').classList.toggle('hidden', !rcsAvailable);
+            document.getElementById('surface-rcs-status').classList.toggle('hidden', !rcsAvailable);
+
+            if (universeGroup) universeGroup.visible = false;
+            if (starLabelsLayer) starLabelsLayer.style.display = 'none';
+            ['hud-top', 'hud-bottom', 'hud-info', 'hud-stars', 'lore-drawer', 'free-flight-hud'].forEach(function(id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.add(id === 'free-flight-hud' ? 'hidden' : 'hud-hidden');
+            });
+
+            var spec = getSurfaceBiomeSpec(ctx);
+            scene.background = new THREE.Color(spec.sky);
+            scene.fog = new THREE.FogExp2(spec.fog, isGas ? 0.015 : 0.024);
+
+            setTextSafe('surface-body-name', ctx.name);
+            setTextSafe('surface-biome-badge', spec.label);
+            setTextSafe('surface-grav-badge', gravG.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + ' g');
+            document.getElementById('surface-hud').classList.remove('hidden');
+
+            surfaceGroup = new THREE.Group();
+            surfaceHeights = new Float32Array(30 * 30);
+
+            var domeGeo = new THREE.SphereGeometry(180, 24, 16);
+            var domeMat = new THREE.MeshBasicMaterial({ color: spec.sky, side: THREE.BackSide, fog: false });
+            surfaceGroup.add(new THREE.Mesh(domeGeo, domeMat));
+
+            var hemi = new THREE.HemisphereLight(spec.hemiSky, spec.hemiGround, spec.hemiI);
+            surfaceGroup.add(hemi);
+            var sunDir = new THREE.DirectionalLight(spec.sun, spec.sunI);
+            sunDir.position.set(22, 36, 18);
+            surfaceGroup.add(sunDir);
+
+            if (isGas) {
+                buildGasFloatingPlatform(spec, ctx.seed);
+                showToast('Plataforma flotante activa en el gigante gaseoso');
+            } else {
+                var rng = seededRandom((ctx.seed || 101) + 9001);
+                var groundTex = getSurfaceTexture(spec.kind, 'ground', ctx.seed);
+                var tileGeo = new THREE.BoxGeometry(0.98, 0.4, 0.98);
+                var tileMat = new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.95, metalness: 0.02 });
+                var tiles = new THREE.InstancedMesh(tileGeo, tileMat, 900);
+                var dummy = new THREE.Object3D();
+
+                var propCount = 140;
+                var propTex = getSurfaceTexture(spec.kind, spec.kind === 'city' ? 'facade' : 'prop', ctx.seed);
+                var propGeo = spec.kind === 'city' ? new THREE.BoxGeometry(0.82, 1, 0.82) : new THREE.DodecahedronGeometry(0.48, 0);
+                var propMat = new THREE.MeshStandardMaterial({
+                    map: propTex,
+                    roughness: spec.kind === 'ice' ? 0.52 : 0.93,
+                    metalness: spec.kind === 'alien' ? 0.14 : 0.03
+                });
+                var props = new THREE.InstancedMesh(propGeo, propMat, propCount);
+                var propIdx = 0;
+
+                for (var gz = 0; gz < 30; gz++) {
+                    for (var gx = 0; gx < 30; gx++) {
+                        var wx = gx - 15, wz = gz - 15;
+                        var isRoad = spec.kind === 'city' && (Math.abs(wx % 6) === 0 || Math.abs(wz % 6) === 0);
+                        var h = spec.kind === 'city' ? (isRoad ? 0 : 0.1) : (fbm2D(gx * 0.18, gz * 0.18, ctx.seed || 101, 2) - 0.45) * 2.1;
+                        surfaceHeights[gz * 30 + gx] = h;
+
+                        dummy.position.set(wx, h - 0.2, wz);
+                        dummy.rotation.set(0, 0, 0);
+                        dummy.scale.set(1, 1, 1);
+                        dummy.updateMatrix();
+                        tiles.setMatrixAt(gz * 30 + gx, dummy.matrix);
+
+                        if (propIdx < propCount && Math.hypot(wx, wz) > 2.4 && rng() < (spec.kind === 'city' ? (isRoad ? 0.06 : 0.34) : 0.18)) {
+                            if (spec.kind === 'city' && isRoad) {
+                                dummy.position.set(wx, h + 0.7, wz);
+                                dummy.scale.set(0.14, 1.4, 0.14);
+                            } else if (spec.kind === 'city') {
+                                var floors = 1.6 + rng() * 5.2;
+                                dummy.position.set(wx, h + floors * 0.5, wz);
+                                dummy.scale.set(0.72 + rng() * 0.25, floors, 0.72 + rng() * 0.25);
+                            } else {
+                                var sc = 0.5 + rng() * 1.35;
+                                dummy.position.set(wx, h + sc * 0.25, wz);
+                                dummy.rotation.set(rng() * 1.2, rng() * 3.1, rng() * 1.2);
+                                dummy.scale.set(sc, sc * (spec.kind === 'ice' ? 1.85 : 0.85), sc);
+                            }
+                            dummy.updateMatrix();
+                            props.setMatrixAt(propIdx++, dummy.matrix);
+                        }
+                    }
+                }
+                props.count = propIdx;
+                tiles.instanceMatrix.needsUpdate = true;
+                props.instanceMatrix.needsUpdate = true;
+                surfaceGroup.add(tiles);
+                surfaceGroup.add(props);
+            }
+
+            scene.add(surfaceGroup);
+            surfacePlayer.y = sampleSurfaceHeight(0, 0);
+            if (rcsAvailable) {
+                showToast('RCS activo (<90 km): usa RCS ▼ para descender');
+            }
+            syncViewportSize();
+        }
+
+        function exitSurfaceMode() {
+            if (!isSurfaceMode) return;
+            if (surfaceGroup) {
+                scene.remove(surfaceGroup);
+                disposeGroupSafe(surfaceGroup);
+                surfaceGroup = null;
+            }
+            surfaceHeights = null;
+            surfaceClouds = [];
+            surfaceIsGasPlatform = false;
+            surfacePlayer.rcsActive = false;
+            surfacePlayer.rcsAvailable = false;
+            isSurfaceMode = false;
+            surfaceStickInput = { x: 0, y: 0 };
+            resetJoystickKnob();
+
+            scene.fog = null;
+            scene.background = savedSceneBackground || new THREE.Color(0x0b0f17);
+
+            if (universeGroup) universeGroup.visible = true;
+            if (starLabelsLayer) starLabelsLayer.style.display = '';
+            document.getElementById('surface-hud').classList.add('hidden');
+            ['hud-top', 'hud-bottom', 'hud-info'].forEach(function(id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.remove('hud-hidden');
+            });
+
+            if (savedOrbitalSnapshot) {
+                isFreeMode = savedOrbitalSnapshot.isFreeMode;
+                camState.theta = savedOrbitalSnapshot.theta;
+                camState.phi = savedOrbitalSnapshot.phi;
+                camState.radius = savedOrbitalSnapshot.radius;
+                camState.targetRadius = savedOrbitalSnapshot.targetRadius;
+                camState.target.copy(savedOrbitalSnapshot.target);
+                savedOrbitalSnapshot = null;
+            }
+            document.getElementById('free-flight-hud').classList.toggle('hidden', !isFreeMode);
+            updateFreeSpeedUI();
+            syncViewportSize();
+        }
+
+        function drawSurfaceRadar() {
+            var radar = document.getElementById('surface-radar');
+            if (!radar || !isSurfaceMode) return;
+            var rCtx = radar.getContext('2d');
+            var w = radar.width, h = radar.height;
+            rCtx.clearRect(0, 0, w, h);
+            if (surfaceIsGasPlatform) {
+                rCtx.strokeStyle = 'rgba(182, 196, 208, 0.45)';
+                rCtx.beginPath();
+                rCtx.arc(w * 0.5, h * 0.5, (w - 14) * 0.5, 0, Math.PI * 2);
+                rCtx.stroke();
+            } else {
+                rCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                rCtx.strokeRect(4, 4, w - 8, h - 8);
+            }
+            var px = ((surfacePlayer.x + 15) / 30) * (w - 16) + 8;
+            var pz = ((surfacePlayer.z + 15) / 30) * (h - 16) + 8;
+            rCtx.fillStyle = '#9db4c4';
+            rCtx.beginPath(); rCtx.arc(px, pz, 4, 0, Math.PI * 2); rCtx.fill();
+            rCtx.strokeStyle = '#d9b879';
+            rCtx.beginPath();
+            rCtx.moveTo(px, pz);
+            rCtx.lineTo(px + Math.sin(surfacePlayer.yaw) * 10, pz + Math.cos(surfacePlayer.yaw) * 10);
+            rCtx.stroke();
+        }
+
+        // ---------------------------------------------------------------------
+        // 10. FULLSCREEN, ROBLOX THUMBSTICK, RCS & INPUT EVENTS
+        // ---------------------------------------------------------------------
+        function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(function() {
+                        showToast('Pantalla completa no permitida aquí');
+                    });
+                } else if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(function() {});
+                } else {
+                    showToast('Usa el menú del navegador para pantalla completa');
+                }
+            } catch (e) {
+                showToast('Pantalla completa no disponible');
+            }
+        }
+
+        var stickPointerId = null;
+        function resetJoystickKnob() {
+            var knob = document.getElementById('roblox-stick-knob');
+            if (knob) knob.style.transform = 'translate(0px, 0px)';
+        }
+
+        function syncViewportSize() {
+            if (!renderer || !camera) return;
+            var w = Math.max(1, window.innerWidth);
+            var h = Math.max(1, window.innerHeight);
+            var canvas = document.getElementById('space-canvas');
+            if (canvas) {
+                canvas.style.width = w + 'px';
+                canvas.style.height = h + 'px';
+            }
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(w, h, false);
+            renderer.render(scene, camera);
+        }
+
+        function bindRobloxControls() {
+            var base = document.getElementById('roblox-stick-base');
+            var knob = document.getElementById('roblox-stick-knob');
+            var jumpBtn = document.getElementById('roblox-jump-btn');
+            var rcsDownBtn = document.getElementById('btn-rcs-down');
+            var rcsTrimBtn = document.getElementById('btn-rcs-trim');
+
+            function updateStick(clientX, clientY) {
+                var rect = base.getBoundingClientRect();
+                var cx = rect.left + rect.width * 0.5, cy = rect.top + rect.height * 0.5;
+                var maxR = rect.width * 0.36;
+                var dx = clientX - cx, dy = clientY - cy;
+                var dist = Math.hypot(dx, dy);
+                if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+                if (knob) knob.style.transform = 'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
+                surfaceStickInput.x = dx / maxR;
+                surfaceStickInput.y = -dy / maxR;
+            }
+
+            base.addEventListener('pointerdown', function(e) {
+                e.preventDefault();
+                stickPointerId = e.pointerId;
+                base.setPointerCapture(e.pointerId);
+                updateStick(e.clientX, e.clientY);
+            });
+            base.addEventListener('pointermove', function(e) {
+                if (e.pointerId !== stickPointerId) return;
+                updateStick(e.clientX, e.clientY);
+            });
+            function releaseStick(e) {
+                if (stickPointerId !== null && e.pointerId !== stickPointerId) return;
+                stickPointerId = null;
+                surfaceStickInput.x = 0; surfaceStickInput.y = 0;
+                resetJoystickKnob();
+            }
+            base.addEventListener('pointerup', releaseStick);
+            base.addEventListener('pointercancel', releaseStick);
+
+            jumpBtn.addEventListener('pointerdown', function(e) {
+                e.preventDefault();
+                jumpBtn.classList.add('is-pressed');
+                triggerSurfaceJump();
+            });
+            jumpBtn.addEventListener('pointerup', function() { jumpBtn.classList.remove('is-pressed'); });
+            jumpBtn.addEventListener('pointercancel', function() { jumpBtn.classList.remove('is-pressed'); });
+
+            var rcsOn = function(e) {
+                e.preventDefault();
+                if (!surfacePlayer.rcsAvailable) return;
+                surfacePlayer.rcsActive = true;
+                rcsDownBtn.classList.add('is-pressed');
+            };
+            var rcsOff = function() {
+                surfacePlayer.rcsActive = false;
+                rcsDownBtn.classList.remove('is-pressed');
+            };
+            rcsDownBtn.addEventListener('pointerdown', rcsOn);
+            rcsDownBtn.addEventListener('pointerup', rcsOff);
+            rcsDownBtn.addEventListener('pointercancel', rcsOff);
+            rcsDownBtn.addEventListener('pointerleave', rcsOff);
+
+            rcsTrimBtn.addEventListener('pointerdown', function(e) {
+                e.preventDefault();
+                rcsTrimBtn.classList.add('is-pressed');
+                triggerRcsLateralTrim();
+            });
+            rcsTrimBtn.addEventListener('pointerup', function() { rcsTrimBtn.classList.remove('is-pressed'); });
+            rcsTrimBtn.addEventListener('pointercancel', function() { rcsTrimBtn.classList.remove('is-pressed'); });
+        }
+
+        function bindEvents() {
+            var canvas = document.getElementById('space-canvas');
+            bindRobloxControls();
+
+            canvas.addEventListener('mousedown', function(e) {
+                if (isSpeedPopoverOpen) setSpeedPopoverOpen(false);
+                camState.isDragging = true;
+                camState.lastX = e.clientX; camState.lastY = e.clientY;
+                camState.downX = e.clientX; camState.downY = e.clientY;
+            });
+
+            window.addEventListener('mousemove', function(e) {
+                if (!camState.isDragging) return;
+                var dx = e.clientX - camState.lastX, dy = e.clientY - camState.lastY;
+                if (isSurfaceMode) {
+                    surfacePlayer.yaw -= dx * 0.007;
+                    surfacePlayer.pitch = Math.max(-0.45, Math.min(0.85, surfacePlayer.pitch + dy * 0.005));
+                } else if (isFreeMode) {
+                    freeYaw -= dx * 0.006;
+                    freePitch = Math.max(-1.35, Math.min(1.35, freePitch - dy * 0.006));
+                } else {
+                    camState.theta -= dx * 0.0065;
+                    camState.phi = Math.max(0.15, Math.min(Math.PI - 0.15, camState.phi - dy * 0.0065));
+                }
+                camState.lastX = e.clientX; camState.lastY = e.clientY;
+            });
+
+            window.addEventListener('mouseup', function(e) {
+                if (!camState.isDragging) return;
+                var moved = Math.hypot(e.clientX - camState.downX, e.clientY - camState.downY);
+                camState.isDragging = false;
+                if (moved < 8 && isFreeMode && !isSurfaceMode) handleFreeTapPick(e.clientX, e.clientY);
+            });
+
+            canvas.addEventListener('wheel', function(e) {
+                if (isSurfaceMode || isFreeMode) return;
+                camState.targetRadius = Math.max(3.5, Math.min(340, camState.targetRadius + e.deltaY * 0.04));
+            }, { passive: true });
+
+            canvas.addEventListener('touchstart', function(e) {
+                if (isSpeedPopoverOpen) setSpeedPopoverOpen(false);
+                if (e.touches.length === 1) {
+                    camState.isDragging = true;
+                    camState.lastX = e.touches[0].clientX; camState.lastY = e.touches[0].clientY;
+                    camState.downX = e.touches[0].clientX; camState.downY = e.touches[0].clientY;
+                } else if (e.touches.length === 2) {
+                    camState.isDragging = false;
+                    camState.pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                    camState.pinchStartRadius = camState.targetRadius;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', function(e) {
+                if (e.touches.length === 1 && camState.isDragging) {
+                    var dx = e.touches[0].clientX - camState.lastX, dy = e.touches[0].clientY - camState.lastY;
+                    if (isSurfaceMode) {
+                        surfacePlayer.yaw -= dx * 0.008;
+                        surfacePlayer.pitch = Math.max(-0.45, Math.min(0.85, surfacePlayer.pitch + dy * 0.006));
+                    } else if (isFreeMode) {
+                        freeYaw -= dx * 0.007;
+                        freePitch = Math.max(-1.35, Math.min(1.35, freePitch - dy * 0.007));
+                    } else {
+                        camState.theta -= dx * 0.0075;
+                        camState.phi = Math.max(0.15, Math.min(Math.PI - 0.15, camState.phi - dy * 0.0075));
+                    }
+                    camState.lastX = e.touches[0].clientX; camState.lastY = e.touches[0].clientY;
+                } else if (e.touches.length === 2 && camState.pinchStartDist > 0 && !isSurfaceMode && !isFreeMode) {
+                    var dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+                    var ratio = camState.pinchStartDist / Math.max(10, dist);
+                    camState.targetRadius = Math.max(3.5, Math.min(340, camState.pinchStartRadius * ratio));
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchend', function(e) {
+                if (e.touches.length === 0 && camState.isDragging) {
+                    var t = e.changedTouches[0];
+                    var moved = t ? Math.hypot(t.clientX - camState.downX, t.clientY - camState.downY) : 99;
+                    camState.isDragging = false;
+                    if (moved < 10 && isFreeMode && !isSurfaceMode && t) handleFreeTapPick(t.clientX, t.clientY);
+                }
+            });
+
+            document.getElementById('btn-exit-app').addEventListener('click', function() {
+                if (isSurfaceMode) exitSurfaceMode();
+                else if (isFreeMode) {
+                    isFreeMode = false;
+                    setSpeedPopoverOpen(false);
+                    document.getElementById('free-flight-hud').classList.add('hidden');
+                    document.getElementById('free-warp-tunnel').style.opacity = '0';
+                    focusStar(false);
+                } else {
+                    focusStar(false);
+                    showToast('Vista centrada en ' + currentStar.name);
+                }
+            });
+            document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+            document.getElementById('btn-pause').addEventListener('click', function() {
+                isPaused = !isPaused;
+                this.textContent = isPaused ? 'Reanudar' : 'Pausa';
+            });
+            document.getElementById('btn-free').addEventListener('click', enterFreeMode);
+            document.getElementById('btn-free-anchor-sol').addEventListener('click', anchorFreeToSolarSystem);
+            document.getElementById('btn-free-align-plane').addEventListener('click', alignFreeToOrbitalPlane);
+            document.getElementById('btn-sectors').addEventListener('click', function() {
+                document.getElementById('hud-stars').classList.toggle('hud-hidden');
+            });
+            document.getElementById('btn-close-stars').addEventListener('click', function() {
+                document.getElementById('hud-stars').classList.add('hud-hidden');
+            });
+            document.getElementById('btn-open-lore-top').addEventListener('click', openLoreDrawer);
+            document.getElementById('btn-open-lore-panel').addEventListener('click', openLoreDrawer);
+            document.getElementById('btn-close-lore').addEventListener('click', function() {
+                document.getElementById('lore-drawer').classList.add('hud-hidden');
+            });
+            document.getElementById('btn-toggle-info').addEventListener('click', function() {
+                var body = document.getElementById('info-body');
+                var meta = document.getElementById('info-header-meta');
+                var card = document.getElementById('hud-info');
+                var hidden = body.classList.toggle('hidden');
+                if (meta) meta.classList.toggle('hidden', hidden);
+                if (card) card.classList.toggle('is-collapsed', hidden);
+                this.textContent = hidden ? '+' : '-';
+            });
+            document.getElementById('btn-close-info').addEventListener('click', function() {
+                document.getElementById('hud-info').classList.add('hud-hidden');
+            });
+            document.getElementById('btn-enter-surface').addEventListener('click', enterSurfaceMode);
+            document.getElementById('btn-exit-surface').addEventListener('click', exitSurfaceMode);
+            document.getElementById('btn-surface-close-x').addEventListener('click', exitSurfaceMode);
+            document.getElementById('btn-speed-menu').addEventListener('click', function(e) {
+                e.stopPropagation();
+                setSpeedPopoverOpen(!isSpeedPopoverOpen);
+            });
+            document.getElementById('btn-close-speed-popover').addEventListener('click', function(e) {
+                e.stopPropagation();
+                setSpeedPopoverOpen(false);
+            });
+            document.querySelectorAll('.free-speed-option').forEach(function(opt) {
+                opt.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    var idx = parseInt(opt.dataset.speedTier, 10);
+                    setFreeSpeedTier(idx, false);
+                    setSpeedPopoverOpen(false);
+                });
+            });
+            document.getElementById('btn-free-next-star').addEventListener('click', function(e) {
+                e.stopPropagation();
+                var nextStar = STAR_CATALOG.find(function(s) { return s.id === selectedHeadingStarId; }) || getNextStarTarget();
+                setHeadingToStar(nextStar, true);
+            });
+            document.getElementById('btn-photo').addEventListener('click', function() {
+                try {
+                    renderer.render(scene, camera);
+                    var url = canvas.toDataURL('image/png');
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'litespace-' + currentStar.id + '.png';
+                    a.click();
+                    showToast('Captura guardada');
+                } catch (err) {
+                    showToast('Captura no disponible en este visor');
+                }
+            });
+
+            document.querySelectorAll('.free-thrust-btn').forEach(function(btn) {
+                var k = btn.dataset.thrust;
+                var on = function(e) { e.preventDefault(); freeKeys[k] = true; };
+                var off = function() { freeKeys[k] = false; };
+                btn.addEventListener('touchstart', on, { passive: false });
+                btn.addEventListener('touchend', off); btn.addEventListener('touchcancel', off);
+                btn.addEventListener('mousedown', on); btn.addEventListener('mouseup', off); btn.addEventListener('mouseleave', off);
+            });
+
+            window.addEventListener('keydown', function(e) {
+                var k = e.key.toLowerCase();
+                if (k === 'escape' && isSpeedPopoverOpen) {
+                    setSpeedPopoverOpen(false);
+                    return;
+                }
+                if (isSurfaceMode) {
+                    if (k === 'w' || k === 'arrowup') surfaceStickInput.y = 1;
+                    if (k === 's' || k === 'arrowdown') surfaceStickInput.y = -1;
+                    if (k === 'a' || k === 'arrowleft') surfaceStickInput.x = -1;
+                    if (k === 'd' || k === 'arrowright') surfaceStickInput.x = 1;
+                    if (k === 'c' && surfacePlayer.rcsAvailable) surfacePlayer.rcsActive = true;
+                    if (e.code === 'Space') { e.preventDefault(); triggerSurfaceJump(); }
+                    if (k === 'escape') exitSurfaceMode();
+                    return;
+                }
+                if (!isFreeMode) return;
+                if (k === 'w' || k === 'arrowup') freeKeys.fwd = true;
+                if (k === 's' || k === 'arrowdown') freeKeys.back = true;
+                if (k === 'a' || k === 'arrowleft') freeKeys.left = true;
+                if (k === 'd' || k === 'arrowright') freeKeys.right = true;
+                if (k === 'e') freeKeys.up = true;
+                if (k === 'q') freeKeys.down = true;
+                if (k === 'shift') freeKeys.boost = true;
+            });
+
+            window.addEventListener('keyup', function(e) {
+                var k = e.key.toLowerCase();
+                if (isSurfaceMode && (k === 'w' || k === 's' || k === 'arrowup' || k === 'arrowdown')) surfaceStickInput.y = 0;
+                if (isSurfaceMode && (k === 'a' || k === 'd' || k === 'arrowleft' || k === 'arrowright')) surfaceStickInput.x = 0;
+                if (isSurfaceMode && k === 'c') surfacePlayer.rcsActive = false;
+                if (k === 'w' || k === 'arrowup') freeKeys.fwd = false;
+                if (k === 's' || k === 'arrowdown') freeKeys.back = false;
+                if (k === 'a' || k === 'arrowleft') freeKeys.left = false;
+                if (k === 'd' || k === 'arrowright') freeKeys.right = false;
+                if (k === 'e') freeKeys.up = false;
+                if (k === 'q') freeKeys.down = false;
+                if (k === 'shift') freeKeys.boost = false;
+            });
+
+            window.addEventListener('resize', syncViewportSize);
+            window.addEventListener('orientationchange', function() {
+                syncViewportSize();
+                setTimeout(syncViewportSize, 180);
+            });
+
+            document.getElementById('btn-retry-boot').addEventListener('click', function() {
+                document.getElementById('error-overlay').classList.add('hidden');
+                bootEngine();
+            });
+        }
+
+        // ---------------------------------------------------------------------
+        // 11. ENCAPSULATED AUTO-START LOOP (CONTINUOUS FLIGHT + SWEPT COLLISION)
+        // ---------------------------------------------------------------------
+        var lastFrameTime = 0;
+        var loopStarted = false;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            if (!renderer || !scene || !camera) return;
+
+            var tNow = now || performance.now();
+            var dt = Math.min(0.05, Math.max(0.001, (tNow - (lastFrameTime || tNow)) / 1000));
+            lastFrameTime = tNow;
+
+            if (isSurfaceMode) {
+                var moveSpeed = 7.2 * dt;
+                var fx = Math.sin(surfacePlayer.yaw), fz = Math.cos(surfacePlayer.yaw);
+                var rx = Math.cos(surfacePlayer.yaw), rz = -Math.sin(surfacePlayer.yaw);
+
+                surfacePlayer.vx *= Math.pow(0.08, dt);
+                surfacePlayer.vz *= Math.pow(0.08, dt);
+
+                surfacePlayer.x += (fx * surfaceStickInput.y + rx * surfaceStickInput.x) * moveSpeed + surfacePlayer.vx * dt;
+                surfacePlayer.z += (fz * surfaceStickInput.y + rz * surfaceStickInput.x) * moveSpeed + surfacePlayer.vz * dt;
+
+                var phys = getEffectiveJumpPhysics(
+                    surfacePlayer.gravityG,
+                    surfaceIsGasPlatform,
+                    surfacePlayer.diameterKm,
+                    surfacePlayer.name,
+                    surfacePlayer.type
+                );
+                var prevY = surfacePlayer.y;
+
+                if (surfaceIsGasPlatform) {
+                    for (var c = 0; c < surfaceClouds.length; c++) {
+                        var cl = surfaceClouds[c];
+                        cl.mesh.rotation.y += cl.speed * dt * 0.25;
+                    }
+                    var distFromCenter = Math.hypot(surfacePlayer.x, surfacePlayer.z);
+                    if (distFromCenter > surfacePlatformRadius + 1.2 && surfacePlayer.grounded) {
+                        surfacePlayer.grounded = false;
+                    }
+
+                    if (!surfacePlayer.grounded) {
+                        var rcsAccel = (surfacePlayer.rcsAvailable && surfacePlayer.rcsActive) ? 16.5 : 0;
+                        surfacePlayer.vy -= (phys.accel + rcsAccel) * dt;
+                        surfacePlayer.vy *= Math.max(0, 1 - phys.drag * dt);
+                        var nextY = prevY + surfacePlayer.vy * dt;
+
+                        if (surfacePlayer.vy <= 0 && distFromCenter <= surfacePlatformRadius + 0.35 && prevY >= -0.35 && nextY <= 0.05) {
+                            surfacePlayer.y = 0;
+                            surfacePlayer.vy = 0;
+                            surfacePlayer.grounded = true;
+                        } else if (nextY < -18) {
+                            surfacePlayer.x = 0; surfacePlayer.z = 0; surfacePlayer.y = 0; surfacePlayer.vy = 0;
+                            surfacePlayer.grounded = true;
+                            showToast('Caída libre en el gas: reubicado en la plataforma');
+                        } else {
+                            surfacePlayer.y = Math.min(phys.ceilingY, nextY);
+                        }
+                    } else {
+                        surfacePlayer.y = 0;
+                    }
+                } else {
+                    surfacePlayer.x = Math.max(-15, Math.min(15, surfacePlayer.x));
+                    surfacePlayer.z = Math.max(-15, Math.min(15, surfacePlayer.z));
+                    var groundH = sampleSurfaceHeight(surfacePlayer.x, surfacePlayer.z);
+
+                    if (!surfacePlayer.grounded) {
+                        var rcsGroundAccel = (surfacePlayer.rcsAvailable && surfacePlayer.rcsActive) ? 16.5 : 0;
+                        surfacePlayer.vy -= (phys.accel + rcsGroundAccel) * dt;
+                        surfacePlayer.vy *= Math.max(0, 1 - phys.drag * dt);
+                        var nextGroundY = prevY + surfacePlayer.vy * dt;
+
+                        if (surfacePlayer.vy <= 0 && nextGroundY <= groundH + 0.08 && prevY >= groundH - 1.5) {
+                            surfacePlayer.y = groundH;
+                            surfacePlayer.vy = 0;
+                            surfacePlayer.grounded = true;
+                        } else {
+                            surfacePlayer.y = Math.min(groundH + phys.ceilingY, nextGroundY);
+                        }
+                    } else {
+                        surfacePlayer.y = groundH;
+                    }
+                }
+
+                var rcsShake = (surfacePlayer.rcsAvailable && surfacePlayer.rcsActive && !surfacePlayer.grounded)
+                    ? (Math.sin(tNow * 0.07) * 0.035) : 0;
+                var eyeY = surfacePlayer.y + 1.85 + rcsShake;
+                camera.position.set(surfacePlayer.x, eyeY, surfacePlayer.z);
+                camera.lookAt(
+                    surfacePlayer.x + Math.sin(surfacePlayer.yaw) * 6,
+                    eyeY - surfacePlayer.pitch * 3.5,
+                    surfacePlayer.z + Math.cos(surfacePlayer.yaw) * 6
+                );
+                setTextSafe(
+                    'surface-coords',
+                    'X: ' + surfacePlayer.x.toFixed(1) + ' • Z: ' + surfacePlayer.z.toFixed(1) +
+                    ' • Alt: ' + surfacePlayer.y.toFixed(1) + 'm • Salto: ' + phys.apexHeight.toFixed(1) + 'm'
+                );
+                drawSurfaceRadar();
+            } else {
+                if (!isPaused) {
+                    simTime += dt;
+                    for (var sIdx = 0; sIdx < starSystemNodes.length; sIdx++) {
+                        var node = starSystemNodes[sIdx];
+                        node.starMesh.rotation.y += 0.14 * dt;
+                        for (var bIdx = 0; bIdx < node.bodyEntries.length; bIdx++) {
+                            var entry = node.bodyEntries[bIdx];
+                            entry.pivot.rotation.y += entry.data.speed * dt * 0.25;
+                            entry.mesh.rotation.y += 0.35 * dt;
+                            if (entry.cloudMesh) {
+                                entry.cloudMesh.rotation.y += 0.18 * dt;
+                            }
+                            for (var mIdx = 0; mIdx < entry.moons.length; mIdx++) {
+                                var me = entry.moons[mIdx];
+                                me.pivot.position.copy(entry.mesh.position);
+                                me.pivot.rotation.y += me.data.speed * dt * 0.6;
+                                me.mesh.rotation.y += 0.4 * dt;
+                            }
+                        }
+                    }
+                }
+
+                if (isFreeMode) {
+                    var regime = FREE_SPEED_REGIMES[freeSpeedTier] || FREE_SPEED_REGIMES[0];
+                    var nearestCenter = activeSystemNode ? activeSystemNode.center : new THREE.Vector3(0, 0, 0);
+                    var distToStar = freePos.distanceTo(nearestCenter);
+                    var brakeFactor = 1.0;
+                    if (regime.autoBrake && distToStar < 140) {
+                        brakeFactor = Math.max(0.14, distToStar / 140);
+                    }
+                    var mult = (freeKeys.boost ? 2.2 : 1.0) * brakeFactor;
+                    var fSpeed = regime.speed * mult * dt;
+
+                    var forward = new THREE.Vector3(
+                        Math.sin(freeYaw) * Math.cos(freePitch),
+                        Math.sin(freePitch),
+                        Math.cos(freeYaw) * Math.cos(freePitch)
+                    ).normalize();
+                    var right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+                    if (freeKeys.fwd) freePos.addScaledVector(forward, fSpeed);
+                    if (freeKeys.back) freePos.addScaledVector(forward, -fSpeed);
+                    if (freeKeys.right) freePos.addScaledVector(right, fSpeed);
+                    if (freeKeys.left) freePos.addScaledVector(right, -fSpeed);
+                    if (freeKeys.up) freePos.y += fSpeed;
+                    if (freeKeys.down) freePos.y -= fSpeed;
+
+                    var targetFov = 55 + (regime.id === 'warp' ? 18 : regime.isInterstellar ? 10 : regime.id === 'sublight' ? 4 : 0);
+                    camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+                    camera.updateProjectionMatrix();
+
+                    camera.position.copy(freePos);
+                    camera.lookAt(freePos.clone().add(forward));
+
+                    var lyFromSol = (freePos.length() * 0.025).toFixed(2);
+                    setTextSafe(
+                        'free-coords',
+                        Math.round(freePos.x) + ', ' + Math.round(freePos.y) + ', ' + Math.round(freePos.z) +
+                        ' • ' + lyFromSol + ' al'
+                    );
+                    updateClosestSystemToCamera();
+                } else {
+                    camera.fov += (55 - camera.fov) * Math.min(1, dt * 8);
+                    camera.updateProjectionMatrix();
+                    if (focusedMoonEntry) focusedMoonEntry.mesh.getWorldPosition(camState.target);
+                    else if (focusedEntry) focusedEntry.mesh.getWorldPosition(camState.target);
+                    else camState.target.copy(activeSystemNode ? activeSystemNode.center : new THREE.Vector3(0, 0, 0));
+
+                    camState.radius += (camState.targetRadius - camState.radius) * Math.min(1, dt * 7);
+                    var sinPhi = Math.sin(camState.phi);
+                    camera.position.set(
+                        camState.target.x + camState.radius * sinPhi * Math.cos(camState.theta),
+                        camState.target.y + camState.radius * Math.cos(camState.phi),
+                        camState.target.z + camState.radius * sinPhi * Math.sin(camState.theta)
+                    );
+                    camera.lookAt(camState.target);
+                    updateClosestSystemToCamera();
+                }
+            }
+
+            updateStarLabels();
+            renderer.render(scene, camera);
+        }
+
+        function bootEngine() {
+            try {
+                if (typeof THREE === 'undefined') {
+                    throw new Error('No se pudo cargar Three.js r128 desde unpkg.');
+                }
+                var canvas = document.getElementById('space-canvas');
+                renderer = new THREE.WebGLRenderer({
+                    canvas: canvas,
+                    antialias: true,
+                    preserveDrawingBuffer: true,
+                    powerPreference: 'default'
+                });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x0b0f17);
+
+                camera = new THREE.PerspectiveCamera(55, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 6000);
+
+                scene.add(new THREE.AmbientLight(0x94a3b8, 0.92));
+                var sunLight = new THREE.PointLight(0xd9ccb8, 1.85, 1600);
+                scene.add(sunLight);
+
+                initStarLabels();
+                buildContinuousUniverse();
+                if (!loopStarted) {
+                    bindEvents();
+                    loopStarted = true;
+                    lastFrameTime = performance.now();
+                    requestAnimationFrame(animate);
+                }
+            } catch (err) {
+                document.getElementById('error-message').textContent = err && err.message ? err.message : String(err);
+                document.getElementById('error-overlay').classList.remove('hidden');
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootEngine);
+        } else {
+            bootEngine();
+        }
+        window.addEventListener('load', function() {
+            if (!renderer) bootEngine();
+        });
+    })();
+    </script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js");
+    });
+  }
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js");
+    });
+  }
+</script>
+</body>
+
+</html>
